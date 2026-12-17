@@ -232,7 +232,6 @@ export function NewInstanceDialog({
                         className="flex flex-1 items-center gap-2 py-2 pr-3 pl-2 text-left"
                       >
                         <span className="font-medium">{group}</span>
-                        <span className="text-xs text-muted-foreground">{list.length} {list.length === 1 ? 'version' : 'versions'}</span>
                       </button>
                     </div>
                     {open && (
