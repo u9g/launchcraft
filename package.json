@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json --composite false && tsc --noEmit -p tsconfig.web.json --composite false"
   },
   "dependencies": {
+    "@effect/platform-node": "^4.2.1",
+    "effect": "^4.2.1",
     "minecraft-wrap": "github:u9g/node-minecraft-wrap-1#support-latest",
     "prismarine-auth": "^3.1.1"
   },

@@ -98,7 +98,6 @@ export default function App(): React.JSX.Element {
               window.api.launch(instance.id)
             }}
             onDelete={async () => {
-              if (instance.running) await window.api.kill(instance.id)
               await window.api.remove(instance.id)
               refresh()
             }}
@@ -148,17 +147,17 @@ function InstanceView({
         <Badge variant="secondary">Minecraft {instance.version}</Badge>
       </div>
       <div className="flex gap-2">
-        {instance.running ? (
+        {instance.running || progress ? (
           <Button variant="destructive" onClick={() => window.api.kill(instance.id)}>
-            <Square /> Kill
+            <Square /> {instance.running ? 'Kill' : 'Cancel'}
           </Button>
         ) : (
           <Button
-            disabled={!!progress || !signedIn}
+            disabled={!signedIn}
             title={signedIn ? undefined : 'Sign in with Microsoft to play'}
             onClick={onLaunch}
           >
-            <Play /> {progress ? 'Preparing…' : 'Launch'}
+            <Play /> Launch
           </Button>
         )}
         <Button variant="outline" onClick={() => window.api.folder(instance.id)}>
