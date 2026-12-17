@@ -72,6 +72,7 @@ const api = {
   login: (): Promise<Account> => ipcRenderer.invoke('login'),
   openLoginPage: (): Promise<void> => ipcRenderer.invoke('openLoginPage'),
   logout: (): Promise<void> => ipcRenderer.invoke('logout'),
+  renameAccount: (name: string): Promise<Account> => ipcRenderer.invoke('renameAccount', name),
   kill: (id: string): Promise<void> => ipcRenderer.invoke('kill', id),
   on: <K extends keyof Events>(channel: K, fn: (data: Events[K]) => void): (() => void) => {
     const listener = (_: unknown, data: Events[K]): void => fn(data)
