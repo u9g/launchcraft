@@ -11,7 +11,6 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { ScrollArea } from '@/components/ui/scroll-area'
 
 const errorMessage = (e: unknown): string => String(e).replace(/^Error: Error invoking remote method '\w+': (\w+: )?/, '')
 const compact = new Intl.NumberFormat(undefined, { notation: 'compact' })
@@ -92,7 +91,7 @@ export function ModsDialog({
         </DialogHeader>
 
         {instance.mods.length > 0 && (
-          <div className="grid gap-2">
+          <div className="grid min-w-0 gap-2">
             <h3 className="text-sm font-medium">Installed ({instance.mods.length})</h3>
             <div className="flex flex-wrap gap-1.5">
               {instance.mods.map((m) => (
@@ -112,7 +111,7 @@ export function ModsDialog({
           </div>
         )}
 
-        <div className="grid gap-2">
+        <div className="grid min-w-0 gap-2">
           <div className="relative">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -123,7 +122,8 @@ export function ModsDialog({
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <ScrollArea className="h-[clamp(10rem,45vh,24rem)] rounded-xl border bg-sidebar">
+          {/* a plain scroller: ScrollArea's table-display viewport grows to its longest line and overflows the dialog */}
+          <div className="h-[clamp(10rem,45vh,24rem)] min-w-0 overflow-y-auto overscroll-contain rounded-xl border bg-sidebar">
             <div className="flex flex-col p-1.5">
               {!hits && !error && <p className="p-3 text-muted-foreground">Searching…</p>}
               {hits && !hits.length && <p className="p-3 text-muted-foreground">No Fabric mods found for {instance.version}.</p>}
@@ -156,7 +156,7 @@ export function ModsDialog({
                 </div>
               ))}
             </div>
-          </ScrollArea>
+          </div>
         </div>
 
         {error && <p role="alert" className="text-destructive wrap-anywhere">{error}</p>}
