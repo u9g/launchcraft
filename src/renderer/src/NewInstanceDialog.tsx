@@ -15,7 +15,20 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
-const released = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
+const rtf = new Intl.RelativeTimeFormat(undefined)
+const units: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 365],
+  ['month', 30],
+  ['week', 7],
+  ['day', 1]
+]
+// "today", "2 days ago", "3 weeks ago", "4 months ago"...
+const ago = (time: string): string => {
+  const days = Math.floor((Date.now() - new Date(time).getTime()) / 86_400_000)
+  if (days < 1) return 'today'
+  const [unit, size] = units.find(([, size]) => days >= size)!
+  return rtf.format(-Math.floor(days / size), unit)
+}
 let versionsCache: Promise<McVersion[]> | undefined
 let fabricCache: Promise<Set<string>> | undefined
 
@@ -201,7 +214,7 @@ export function NewInstanceDialog({
                   <span className="font-medium">{v.id}</span>
                   {v.type === 'snapshot' && <span className="text-xs text-muted-foreground">Snapshot</span>}
                   <span title={new Date(v.releaseTime).toLocaleString()} className="ml-auto text-xs text-muted-foreground tabular-nums">
-                    {released.format(new Date(v.releaseTime))}
+                    {ago(v.releaseTime)}
                   </span>
                 </label>
               ))}
