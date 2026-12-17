@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LogIn, LogOut, Pencil } from 'lucide-react'
+import { LogIn, LogOut } from 'lucide-react'
 import type { Account, Events } from '../../preload'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,7 +10,6 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
 
 const errorMessage = (e: unknown): string => String(e).replace(/^Error: Error invoking remote method '\w+': (Error: )?/, '')
 
@@ -24,8 +23,6 @@ export function AccountPanel({
   const [code, setCode] = useState<Events['loginCode']>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  // the name typed in the rename dialog, null while it is closed
-  const [draft, setDraft] = useState<string | null>(null)
 
   // the code can also arrive during a launch, when cached tokens can no longer be refreshed
   useEffect(() => window.api.on('loginCode', setCode), [])
@@ -45,19 +42,6 @@ export function AccountPanel({
     }
   }
 
-  const rename = async (): Promise<void> => {
-    setBusy(true)
-    setError(null)
-    try {
-      onAccountChange(await window.api.renameAccount(draft!.trim()))
-      setDraft(null)
-    } catch (e) {
-      setError(errorMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
   return (
     <div className="flex flex-col gap-2 border-t p-3">
       {account ? (
@@ -66,60 +50,24 @@ export function AccountPanel({
             <span className="text-xs text-muted-foreground">Signed in as</span>
             <span className="truncate text-sm font-medium">{account.name}</span>
           </div>
-          <div className="flex">
-            <Button size="icon" variant="ghost" title="Change name" onClick={() => setDraft(account.name)}>
-              <Pencil />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              title="Sign out"
-              onClick={async () => {
-                await window.api.logout()
-                onAccountChange(null)
-              }}
-            >
-              <LogOut />
-            </Button>
-          </div>
+          <Button
+            size="icon"
+            variant="ghost"
+            title="Sign out"
+            onClick={async () => {
+              await window.api.logout()
+              onAccountChange(null)
+            }}
+          >
+            <LogOut />
+          </Button>
         </div>
       ) : (
         <Button disabled={busy} onClick={signIn}>
           <LogIn /> {busy ? 'Signing in…' : 'Sign in with Microsoft'}
         </Button>
       )}
-      {error && draft === null && <p className="text-xs text-destructive">{error}</p>}
-
-      <Dialog
-        open={draft !== null}
-        onOpenChange={(open) => {
-          if (open) return
-          setDraft(null)
-          setError(null)
-        }}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Change Minecraft name</DialogTitle>
-            <DialogDescription>Minecraft allows one name change every 30 days.</DialogDescription>
-          </DialogHeader>
-          <form
-            className="flex flex-col gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void rename()
-            }}
-          >
-            <Input autoFocus aria-label="New name" value={draft ?? ''} onChange={(e) => setDraft(e.target.value)} />
-            {error && <p className="text-xs text-destructive">{error}</p>}
-            <DialogFooter>
-              <Button type="submit" disabled={busy || !draft?.trim() || draft.trim() === account?.name}>
-                {busy ? 'Changing…' : 'Change name'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
+      {error && <p className="text-xs text-destructive">{error}</p>}
 
       <Dialog open={!!code} onOpenChange={(open) => !open && setCode(null)}>
         <DialogContent className="sm:max-w-sm">

@@ -76,7 +76,6 @@ export const IpcLive = Layer.effectDiscard(
     yield* handle('login', none, () => Effect.map(auth.login, ({ account }) => account))
     yield* handle('openLoginPage', none, () => auth.openLoginPage)
     yield* handle('logout', none, () => auth.logout)
-    yield* handle('renameAccount', Schema.Tuple([Schema.NonEmptyString]), ([name]) => auth.rename(name))
 
     yield* (yield* MainWindow).show
   })
