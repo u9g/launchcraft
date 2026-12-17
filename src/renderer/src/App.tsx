@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Box, Terminal, FolderOpen, Package, Pencil, Play, Plus, Square, Trash2 } from 'lucide-react'
+import { Box, FolderOpen, Package, Pencil, Play, Plus, Square, Trash2 } from 'lucide-react'
 import type { Account, Instance, Progress as ProgressInfo } from '../../preload'
+import { GameConsole } from './GameConsole'
 import { AccountPanel } from './AccountPanel'
 import { ModsDialog } from './ModsDialog'
 import { NewInstanceDialog } from './NewInstanceDialog'
@@ -167,14 +168,6 @@ function InstanceView({
   onLaunch: () => void
   onDelete: () => void
 }): React.JSX.Element {
-  const logRef = useRef<HTMLPreElement>(null)
-  const stick = useRef(true)
-
-  useEffect(() => {
-    const el = logRef.current
-    if (el && stick.current) el.scrollTop = el.scrollHeight
-  }, [log])
-
   return (
     <>
       <header className="landscape flex min-h-40 shrink-0 flex-col items-start justify-center gap-2 rounded-2xl border p-6">
@@ -240,24 +233,11 @@ function InstanceView({
           <Progress value={progress.total ? (progress.done / progress.total) * 100 : null} />
         </div>
       )}
-      <section className="flex min-h-32 flex-1 flex-col overflow-hidden rounded-xl border bg-sidebar">
-        <h2 className="flex items-center gap-2 border-b bg-card px-4 py-3 text-sm font-medium">
-          <Terminal className="size-4 text-primary" /> Game console
-          <span className="ml-auto text-xs text-muted-foreground">
-            {instance.running ? 'Running' : progress ? 'Launching' : 'Idle'}
-          </span>
-        </h2>
-        <pre
-          ref={logRef}
-          onScroll={(e) => {
-            const el = e.currentTarget
-            stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 20
-          }}
-          className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 font-mono wrap-anywhere text-xs leading-relaxed whitespace-pre-wrap text-sidebar-foreground"
-        >
-          {log.length ? log.join('\n') : <span className="text-muted-foreground">Waiting for game output…</span>}
-        </pre>
-      </section>
+      <GameConsole
+        key={log.length ? 'session' : 'empty'}
+        log={log}
+        status={instance.running ? 'Running' : progress ? 'Launching' : 'Idle'}
+      />
     </>
   )
 }
