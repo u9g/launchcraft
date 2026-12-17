@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { FolderOpen, Play, Plus, Square, Trash2 } from 'lucide-react'
+import { Box, Terminal, FolderOpen, Play, Plus, Square, Trash2 } from 'lucide-react'
 import type { Account, Instance, Progress as ProgressInfo } from '../../preload'
 import { AccountPanel } from './AccountPanel'
 import { NewInstanceDialog } from './NewInstanceDialog'
@@ -54,29 +54,34 @@ export default function App(): React.JSX.Element {
 
   return (
     <div className="flex h-screen">
-      <aside className="flex w-60 flex-col border-r bg-sidebar text-sidebar-foreground">
-        <div className="flex items-center justify-between p-3">
-          <span className="font-semibold">Instances</span>
+      <aside className="flex w-60 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
+        <div className={cn(
+          'flex items-center justify-between px-5 py-5',
+          window.api.isMac && 'window-drag pl-24'
+        )}>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">Instances</h2>
           <Button size="icon" variant="outline" title="New instance" onClick={() => setWizardOpen(true)}>
             <Plus />
           </Button>
         </div>
         <ScrollArea className="min-h-0 flex-1">
-          <div className="flex flex-col gap-0.5 px-2">
+          <div className="flex flex-col gap-1 px-3">
             {instances.map((i) => (
               <button
                 key={i.id}
+                aria-pressed={i.id === selected}
                 onClick={() => setSelected(i.id)}
                 className={cn(
-                  'flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-sidebar-accent',
-                  i.id === selected && 'bg-sidebar-accent text-sidebar-accent-foreground'
+                  'flex items-center justify-between gap-2 rounded-xl p-3 text-left text-sm transition-colors hover:bg-muted',
+                  i.id === selected && 'bg-sidebar-accent text-sidebar-accent-foreground hover:bg-sidebar-accent'
                 )}
               >
-                <span className="flex min-w-0 items-center gap-2">
-                  {i.running && <span className="size-2 shrink-0 rounded-full bg-green-500" />}
-                  <span className="truncate">{i.name}</span>
+                <Box className="size-5 shrink-0" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] leading-5 font-medium tracking-tight">{i.name}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">{i.version}</span>
                 </span>
-                <span className="shrink-0 text-xs text-muted-foreground">{i.version}</span>
+                {i.running && <span title="Running" className="size-2 shrink-0 rounded-full bg-primary" />}
               </button>
             ))}
           </div>
@@ -84,7 +89,7 @@ export default function App(): React.JSX.Element {
         <AccountPanel account={account} onAccountChange={setAccount} />
       </aside>
 
-      <main className="flex min-w-0 flex-1 flex-col gap-4 p-6">
+      <main className="flex min-w-0 flex-1 flex-col gap-5 overflow-auto p-6">
         {instance ? (
           <InstanceView
             key={instance.id}
@@ -103,9 +108,10 @@ export default function App(): React.JSX.Element {
             }}
           />
         ) : (
-          <div className="m-auto flex flex-col items-center gap-3 text-muted-foreground">
-            <p>No instances yet.</p>
-            <Button onClick={() => setWizardOpen(true)}>
+          <div className="landscape my-auto flex min-h-56 flex-col items-start justify-center gap-3 rounded-2xl border p-7">
+            <h1 className="text-2xl font-semibold tracking-tight">Your first instance</h1>
+            <p className="max-w-60 text-sm text-secondary-foreground">Choose a Minecraft version and give it a name to get started.</p>
+            <Button size="lg" className="mt-2" onClick={() => setWizardOpen(true)}>
               <Plus /> New instance
             </Button>
           </div>
@@ -142,22 +148,26 @@ function InstanceView({
 
   return (
     <>
-      <div className="flex items-center gap-3">
-        <h1 className="text-2xl font-semibold">{instance.name}</h1>
+      <header className="landscape flex min-h-40 shrink-0 flex-col items-start justify-center gap-2 rounded-2xl border p-6">
         <Badge variant="secondary">Minecraft {instance.version}</Badge>
-      </div>
-      <div className="flex gap-2">
+        <h1 className="max-w-full truncate text-3xl font-semibold tracking-tight" title={instance.name}>
+          {instance.name}
+        </h1>
+      </header>
+      <div className="flex flex-wrap items-center gap-2">
         {instance.running || progress ? (
           <Button variant="destructive" onClick={() => window.api.kill(instance.id)}>
             <Square /> {instance.running ? 'Kill' : 'Cancel'}
           </Button>
         ) : (
           <Button
+            size="lg"
+            className="w-28 font-semibold"
             disabled={!signedIn}
             title={signedIn ? undefined : 'Sign in with Microsoft to play'}
             onClick={onLaunch}
           >
-            <Play /> Launch
+            <Play fill="currentColor" /> Launch
           </Button>
         )}
         <Button variant="outline" onClick={() => window.api.folder(instance.id)}>
@@ -165,7 +175,7 @@ function InstanceView({
         </Button>
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button variant="outline">
+            <Button variant="ghost" className="ml-auto text-muted-foreground hover:text-destructive">
               <Trash2 /> Delete
             </Button>
           </AlertDialogTrigger>
@@ -183,6 +193,9 @@ function InstanceView({
           </AlertDialogContent>
         </AlertDialog>
       </div>
+      {!signedIn && !instance.running && !progress && (
+        <p className="-mt-2 text-sm text-muted-foreground">Sign in with Microsoft to launch this instance.</p>
+      )}
       {progress && (
         <div className="flex flex-col gap-2">
           <p className="text-sm text-muted-foreground">
@@ -192,16 +205,24 @@ function InstanceView({
           <Progress value={progress.total ? (progress.done / progress.total) * 100 : null} />
         </div>
       )}
-      <pre
-        ref={logRef}
-        onScroll={(e) => {
-          const el = e.currentTarget
-          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 20
-        }}
-        className="min-h-0 flex-1 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap"
-      >
-        {log.join('\n')}
-      </pre>
+      <section className="flex min-h-32 flex-1 flex-col overflow-hidden rounded-xl border bg-sidebar">
+        <h2 className="flex items-center gap-2 border-b bg-card px-4 py-3 text-sm font-medium">
+          <Terminal className="size-4 text-primary" /> Game console
+          <span className="ml-auto text-xs text-muted-foreground">
+            {instance.running ? 'Running' : progress ? 'Launching' : 'Idle'}
+          </span>
+        </h2>
+        <pre
+          ref={logRef}
+          onScroll={(e) => {
+            const el = e.currentTarget
+            stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 20
+          }}
+          className="min-h-0 flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-sidebar-foreground"
+        >
+          {log.length ? log.join('\n') : <span className="text-muted-foreground">Waiting for game output…</span>}
+        </pre>
+      </section>
     </>
   )
 }

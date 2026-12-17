@@ -20,9 +20,11 @@ export class MainWindow extends Context.Service<
         Effect.sync(
           () =>
             new BrowserWindow({
+              titleBarStyle: process.platform === 'darwin' ? 'hidden' : 'default',
+              trafficLightPosition: process.platform === 'darwin' ? { x: 20, y: 29 } : undefined,
               width: 1000,
               height: 650,
-              backgroundColor: '#0a0a0a',
+              backgroundColor: '#202936',
               webPreferences: { preload: path.join(__dirname, '../preload/index.js') }
             })
         ),

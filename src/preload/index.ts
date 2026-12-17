@@ -32,6 +32,7 @@ export interface Events {
 }
 
 const api = {
+  isMac: process.platform === 'darwin',
   versions: (): Promise<McVersion[]> => ipcRenderer.invoke('versions'),
   list: (): Promise<Instance[]> => ipcRenderer.invoke('list'),
   create: (opts: { name: string; version: string }): Promise<string> => ipcRenderer.invoke('create', opts),

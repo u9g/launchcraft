@@ -84,40 +84,50 @@
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    color-scheme: dark;
+    --background: #202936;
+    --foreground: #e1e9ed;
+    --card: #273342;
+    --card-foreground: var(--foreground);
+    --popover: var(--card);
+    --popover-foreground: var(--foreground);
+    --primary: #89dfbb;
+    --primary-foreground: #16382f;
+    --secondary: #344457;
+    --secondary-foreground: #d3e2ec;
+    --muted: #303e50;
+    --muted-foreground: #a4b6c8;
+    --accent: #374c5a;
+    --accent-foreground: var(--foreground);
+    --destructive: #ff9694;
+    --border: #394859;
+    --input: #495c70;
+    --ring: var(--primary);
+    --sidebar: #1b2430;
+    --sidebar-foreground: #c3d1dd;
+    --sidebar-primary: var(--primary);
+    --sidebar-primary-foreground: var(--primary-foreground);
+    --sidebar-accent: #294643;
+    --sidebar-accent-foreground: #a4edcd;
+    --sidebar-border: var(--border);
+    --sidebar-ring: var(--ring);
+}
+
+.landscape {
+    background: linear-gradient(90deg, #263547 5%, #263547ed 32%, transparent 80%),
+                linear-gradient(90deg, #263547 calc(100% - 480px), transparent calc(100% - 300px)),
+                url('./valley.svg') right bottom / auto 100% no-repeat, #263547;
+}
+
+@media (max-width: 800px) {
+  .landscape {
+    background-blend-mode: normal, normal, soft-light, normal;
+  }
 }
 
 @layer base {
+  button:enabled { cursor: pointer; }
+
   * {
     @apply border-border outline-ring/50;
     }
@@ -127,4 +137,11 @@
   html {
     @apply font-sans;
     }
+}
+.window-drag {
+  -webkit-app-region: drag;
+}
+
+.window-drag button {
+  -webkit-app-region: no-drag;
 }

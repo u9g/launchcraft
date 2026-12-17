@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Box, Check, Search } from 'lucide-react'
 import type { McVersion } from '../../preload'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -17,7 +18,6 @@ import { cn } from '@/lib/utils'
 
 let versionsCache: Promise<McVersion[]> | undefined
 
-// Two-step wizard: pick a version, then name the instance
 export function NewInstanceDialog({
   open,
   onOpenChange,
@@ -29,119 +29,139 @@ export function NewInstanceDialog({
 }): React.JSX.Element {
   const [versions, setVersions] = useState<McVersion[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [step, setStep] = useState<1 | 2>(1)
+  const [saving, setSaving] = useState(false)
   const [filter, setFilter] = useState('')
   const [snapshots, setSnapshots] = useState(false)
-  const [version, setVersion] = useState<string | null>(null)
-  const [name, setName] = useState('')
+  const [version, setVersion] = useState('')
+  const [customName, setCustomName] = useState<string | null>(null)
 
   useEffect(() => {
     if (!open) return
-    setStep(1)
+    let active = true
     setFilter('')
+    setSnapshots(false)
+    setCustomName(null)
     setError(null)
-    versionsCache ??= window.api.versions()
+    versionsCache ??= window.api.versions().catch((e) => {
+      versionsCache = undefined
+      throw e
+    })
     versionsCache.then(
-      (v) => {
-        setVersions(v)
-        setVersion(v.find((x) => x.type === 'release')?.id ?? null)
+      (list) => {
+        if (!active) return
+        setVersions(list)
+        setVersion(list.find((v) => v.type === 'release')?.id ?? '')
       },
       (e) => {
-        versionsCache = undefined
-        setError(String(e))
+        if (active) setError(String(e))
       }
     )
+    return () => { active = false }
   }, [open])
 
+  const query = filter.trim().toLowerCase()
   const shown = (versions ?? []).filter(
-    (v) => (v.type === 'release' || (snapshots && v.type === 'snapshot')) && v.id.includes(filter.trim())
+    (v) => (v.type === 'release' || (snapshots && v.type === 'snapshot')) && v.id.toLowerCase().includes(query)
   )
+  const name = customName ?? version
+  const canCreate = !saving && !!name.trim() && shown.some((v) => v.id === version)
 
-  const next = async (): Promise<void> => {
-    if (step === 1) {
-      if (!version) return
-      setName(version)
-      setStep(2)
-      return
+  const create = async (): Promise<void> => {
+    if (!canCreate) return
+    setSaving(true)
+    setError(null)
+    try {
+      const id = await window.api.create({ name: name.trim(), version })
+      onCreated(id)
+      onOpenChange(false)
+    } catch (e) {
+      setError(String(e))
+    } finally {
+      setSaving(false)
     }
-    if (!name.trim() || !version) return
-    onCreated(await window.api.create({ name: name.trim(), version }))
-    onOpenChange(false)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>New instance</DialogTitle>
-          <DialogDescription>
-            {step === 1 ? 'Step 1 of 2: choose a Minecraft version' : 'Step 2 of 2: name your instance'}
-          </DialogDescription>
+    <Dialog open={open} onOpenChange={saving ? undefined : onOpenChange}>
+      <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg">
+        <DialogHeader className="flex-row items-center gap-3">
+          <div className="rounded-xl bg-primary/10 p-2.5 text-primary"><Box className="size-5" /></div>
+          <div>
+            <DialogTitle className="text-lg">New instance</DialogTitle>
+            <DialogDescription>Choose a name and Minecraft version.</DialogDescription>
+          </div>
         </DialogHeader>
 
-        {step === 1 ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <Input placeholder="Filter versions" value={filter} onChange={(e) => setFilter(e.target.value)} />
-              <Label className="shrink-0">
-                <Checkbox checked={snapshots} onCheckedChange={(c) => setSnapshots(c === true)} />
-                Snapshots
-              </Label>
-            </div>
-            <ScrollArea className="h-72 rounded-lg border">
-              <div className="p-1">
-                {error && <p className="p-2 text-sm text-destructive">Could not load versions: {error}</p>}
-                {!versions && !error && <p className="p-2 text-sm text-muted-foreground">Loading versions…</p>}
-                {shown.map((v) => (
-                  <button
-                    key={v.id}
-                    onClick={() => setVersion(v.id)}
-                    onDoubleClick={() => {
-                      setVersion(v.id)
-                      setName(v.id)
-                      setStep(2)
-                    }}
-                    className={cn(
-                      'flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent',
-                      v.id === version && 'bg-primary text-primary-foreground hover:bg-primary'
-                    )}
-                  >
-                    <span>{v.id}</span>
-                    <span className={cn('text-xs', v.id === version ? 'opacity-70' : 'text-muted-foreground')}>
-                      {v.releaseTime.slice(0, 10)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </ScrollArea>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="instance-name">Name</Label>
-            <Input
-              id="instance-name"
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onFocus={(e) => e.target.select()}
-              onKeyDown={(e) => e.key === 'Enter' && next()}
-            />
-            <p className="text-sm text-muted-foreground">
-              Minecraft <span className="font-medium text-foreground">{version}</span>
-            </p>
-          </div>
-        )}
+        <div className="grid gap-2">
+          <Label htmlFor="instance-name">Instance name</Label>
+          <Input
+            id="instance-name"
+            className="h-10"
+            autoFocus
+            disabled={saving}
+            placeholder="My survival world"
+            value={name}
+            onChange={(e) => setCustomName(e.target.value)}
+            onFocus={(e) => e.target.select()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) void create()
+            }}
+          />
+        </div>
 
+        <div className="grid gap-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="version-search">Minecraft version</Label>
+            <Label className="text-xs text-muted-foreground">
+              <Checkbox checked={snapshots} disabled={saving} onCheckedChange={(c) => setSnapshots(c === true)} />
+              Snapshots
+            </Label>
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id="version-search"
+              className="h-9 pl-9"
+              placeholder="Search versions"
+              disabled={saving}
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+          </div>
+          <ScrollArea className="h-[clamp(8rem,34vh,18rem)] rounded-xl border bg-sidebar">
+            <div className="p-1.5" role="radiogroup" aria-label="Minecraft versions">
+              {!versions && !error && <p className="p-3 text-muted-foreground">Loading versions…</p>}
+              {versions && !shown.length && <p className="p-3 text-muted-foreground">No matching versions.</p>}
+              {shown.map((v) => (
+                <label
+                  key={v.id}
+                  className={cn(
+                    'flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring',
+                    v.id === version && 'bg-sidebar-accent text-primary hover:bg-sidebar-accent'
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="version"
+                    className="sr-only"
+                    disabled={saving}
+                    checked={v.id === version}
+                    onChange={() => setVersion(v.id)}
+                  />
+                  <Check className={cn('size-4', v.id !== version && 'invisible')} />
+                  <span className="font-medium">{v.id}</span>
+                  {v.type === 'snapshot' && <span className="text-xs text-muted-foreground">Snapshot</span>}
+                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">{v.releaseTime.slice(0, 10)}</span>
+                </label>
+              ))}
+            </div>
+          </ScrollArea>
+        </div>
+
+        {error && <p role="alert" className="text-destructive wrap-anywhere">{error}</p>}
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button variant="outline" disabled={step === 1} onClick={() => setStep(1)}>
-            Back
-          </Button>
-          <Button disabled={step === 1 ? !version : !name.trim()} onClick={next}>
-            {step === 1 ? 'Next' : 'Create'}
-          </Button>
+          <Button variant="ghost" disabled={saving} onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button disabled={!canCreate} onClick={create}>{saving ? 'Creating…' : 'Create instance'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
