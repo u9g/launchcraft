@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, Download, Package, Search, X } from 'lucide-react'
+import { Download, Trash2, Package, Search, X } from 'lucide-react'
 import type { InstalledMod, Instance, ModHit } from '../../preload'
 import { Button } from '@/components/ui/button'
 import {
@@ -178,8 +178,13 @@ export function ModsDialog({
                     {compact.format(h.downloads)}
                   </span>
                   {installed.has(h.project_id) ? (
-                    <Button size="sm" variant="ghost" disabled>
-                      <Check /> Installed
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy.has(h.project_id)}
+                      onClick={() => run(h.project_id, () => window.api.modRemove(instance.id, h.project_id))}
+                    >
+                      <Trash2 /> {busy.has(h.project_id) ? 'Removing…' : 'Remove'}
                     </Button>
                   ) : (
                     <Button
