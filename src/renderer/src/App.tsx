@@ -168,6 +168,8 @@ function InstanceView({
   onLaunch: () => void
   onDelete: () => void
 }): React.JSX.Element {
+  // the name being typed, null while not renaming
+  const [draft, setDraft] = useState<string | null>(null)
   return (
     <>
       <header className="landscape flex min-h-40 shrink-0 flex-col items-start justify-center gap-2 rounded-2xl border p-6">
@@ -175,7 +177,7 @@ function InstanceView({
           <Badge variant="secondary">Minecraft {instance.version}</Badge>
           {instance.loader && <Badge variant="secondary">Fabric {instance.loader.version}</Badge>}
         </div>
-        <InstanceName name={instance.name} onRename={onRename} />
+        <InstanceName name={instance.name} draft={draft} setDraft={setDraft} onRename={onRename} />
       </header>
       <div className="flex flex-wrap items-center gap-2">
         {instance.running || progress ? (
@@ -198,6 +200,9 @@ function InstanceView({
             <Package /> Mods{instance.mods.length > 0 && ` (${instance.mods.length})`}
           </Button>
         )}
+        <Button variant="outline" onClick={() => setDraft(instance.name)}>
+          <Pencil /> Rename
+        </Button>
         <Button variant="outline" onClick={() => window.api.folder(instance.id)}>
           <FolderOpen /> Open folder
         </Button>
@@ -242,9 +247,18 @@ function InstanceView({
   )
 }
 
-// the instance name: click to rename, enter or leaving the field saves, escape cancels
-function InstanceName({ name, onRename }: { name: string; onRename: (name: string) => Promise<void> }): React.JSX.Element {
-  const [draft, setDraft] = useState<string | null>(null)
+// the instance name: click it or Rename to edit, enter or leaving the field saves, escape cancels
+function InstanceName({
+  name,
+  draft,
+  setDraft,
+  onRename
+}: {
+  name: string
+  draft: string | null
+  setDraft: (draft: string | null) => void
+  onRename: (name: string) => Promise<void>
+}): React.JSX.Element {
   // escape unmounts the field, which can still fire its blur: that blur must not save
   const cancelled = useRef(false)
   const save = (): void => {
@@ -255,10 +269,7 @@ function InstanceName({ name, onRename }: { name: string; onRename: (name: strin
   }
   return draft === null ? (
     <button
-      onClick={() => {
-        cancelled.current = false
-        setDraft(name)
-      }}
+      onClick={() => setDraft(name)}
       title="Rename" className="group flex max-w-full items-center gap-2 text-left">
       <h1 className="truncate text-3xl font-semibold tracking-tight">{name}</h1>
       <Pencil className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
@@ -269,7 +280,11 @@ function InstanceName({ name, onRename }: { name: string; onRename: (name: strin
       aria-label="Instance name"
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
-      onFocus={(e) => e.target.select()}
+      onFocus={(e) => {
+        // a fresh edit: an earlier escape must not block this one's save
+        cancelled.current = false
+        e.target.select()
+      }}
       onBlur={save}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
