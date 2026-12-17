@@ -17,7 +17,6 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 
 export default function App(): React.JSX.Element {
@@ -64,7 +63,7 @@ export default function App(): React.JSX.Element {
             <Plus />
           </Button>
         </div>
-        <ScrollArea className="min-h-0 flex-1">
+        <div className="overflow-y-auto overscroll-contain min-h-0 flex-1">
           <div className="flex flex-col gap-1 px-3">
             {instances.map((i) => (
               <button
@@ -85,7 +84,7 @@ export default function App(): React.JSX.Element {
               </button>
             ))}
           </div>
-        </ScrollArea>
+        </div>
         <AccountPanel account={account} onAccountChange={setAccount} />
       </aside>
 
@@ -218,7 +217,7 @@ function InstanceView({
             const el = e.currentTarget
             stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 20
           }}
-          className="min-h-0 flex-1 overflow-auto p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-sidebar-foreground"
+          className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 font-mono wrap-anywhere text-xs leading-relaxed whitespace-pre-wrap text-sidebar-foreground"
         >
           {log.length ? log.join('\n') : <span className="text-muted-foreground">Waiting for game output…</span>}
         </pre>

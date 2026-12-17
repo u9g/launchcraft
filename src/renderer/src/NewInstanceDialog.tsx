@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
 
 let versionsCache: Promise<McVersion[]> | undefined
@@ -83,7 +82,7 @@ export function NewInstanceDialog({
 
   return (
     <Dialog open={open} onOpenChange={saving ? undefined : onOpenChange}>
-      <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="flex max-h-[calc(100vh-2rem)] flex-col overflow-y-auto overscroll-none sm:max-w-lg">
         <DialogHeader className="flex-row items-center gap-3">
           <div className="rounded-xl bg-primary/10 p-2.5 text-primary"><Box className="size-5" /></div>
           <div>
@@ -109,7 +108,7 @@ export function NewInstanceDialog({
           />
         </div>
 
-        <div className="grid gap-2">
+        <div className="flex min-h-36 flex-col gap-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="version-search">Minecraft version</Label>
             <Label className="text-xs text-muted-foreground">
@@ -128,7 +127,7 @@ export function NewInstanceDialog({
               onChange={(e) => setFilter(e.target.value)}
             />
           </div>
-          <ScrollArea className="h-[clamp(8rem,34vh,18rem)] rounded-xl border bg-sidebar">
+          <div className="relative h-[34vh] min-h-0 max-h-72 overflow-y-auto overscroll-none rounded-xl border bg-sidebar">
             <div className="p-1.5" role="radiogroup" aria-label="Minecraft versions">
               {!versions && !error && <p className="p-3 text-muted-foreground">Loading versions…</p>}
               {versions && !shown.length && <p className="p-3 text-muted-foreground">No matching versions.</p>}
@@ -136,7 +135,7 @@ export function NewInstanceDialog({
                 <label
                   key={v.id}
                   className={cn(
-                    'flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring',
+                    'relative flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring',
                     v.id === version && 'bg-sidebar-accent text-primary hover:bg-sidebar-accent'
                   )}
                 >
@@ -155,7 +154,7 @@ export function NewInstanceDialog({
                 </label>
               ))}
             </div>
-          </ScrollArea>
+          </div>
         </div>
 
         {error && <p role="alert" className="text-destructive wrap-anywhere">{error}</p>}
