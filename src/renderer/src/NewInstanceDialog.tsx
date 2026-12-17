@@ -214,18 +214,27 @@ export function NewInstanceDialog({
               {[...groups].map(([group, list]) => {
                 // searching shows every match without needing to open its group
                 const open = !!query || expanded.has(group)
+                // picking the group picks its newest full release, never a snapshot or pre-release
+                const newest = list.find((v) => v.type === 'release')
                 return (
                   <div key={group}>
-                    <button
-                      onClick={() => toggle(group)}
-                      aria-expanded={open}
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-muted"
-                    >
-                      <ChevronRight className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-90')} />
-                      <span className="font-medium">{group}</span>
-                      <span className="text-xs text-muted-foreground">{list.length} {list.length === 1 ? 'version' : 'versions'}</span>
-                      <span className="ml-auto text-xs text-muted-foreground">{list[0].id} · {ago(list[0].releaseTime)}</span>
-                    </button>
+                    <div className="flex items-center rounded-lg hover:bg-muted">
+                      <button onClick={() => toggle(group)} aria-label={`Show ${group} versions`} aria-expanded={open} className="py-2 pl-3">
+                        <ChevronRight className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-90')} />
+                      </button>
+                      <button
+                        disabled={saving || !newest}
+                        onClick={() => {
+                          if (!newest) return
+                          setVersion(newest.id)
+                          setExpanded((e) => new Set(e).add(group))
+                        }}
+                        className="flex flex-1 items-center gap-2 py-2 pr-3 pl-2 text-left"
+                      >
+                        <span className="font-medium">{group}</span>
+                        <span className="text-xs text-muted-foreground">{list.length} {list.length === 1 ? 'version' : 'versions'}</span>
+                      </button>
+                    </div>
                     {open && (
                       <div className="pl-4">
                         {list.map((v) => (
