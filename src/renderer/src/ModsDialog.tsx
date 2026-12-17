@@ -170,7 +170,11 @@ export function ModsDialog({
                     </p>
                     <p className="line-clamp-2 text-xs text-muted-foreground">{h.description}</p>
                   </div>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                  <span
+                    title={`${h.downloads.toLocaleString()} downloads`}
+                    className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground tabular-nums"
+                  >
+                    <Download className="size-3" />
                     {compact.format(h.downloads)}
                   </span>
                   {installed.has(h.project_id) ? (

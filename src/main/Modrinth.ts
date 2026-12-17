@@ -111,7 +111,7 @@ export class Modrinth extends Context.Service<
           ...(category ? [[`categories:${category}`]] : [])
         ]
         const result = yield* api
-          .get('/search', { urlParams: { query, facets: JSON.stringify(facets), limit: 30 } })
+          .get('/search', { urlParams: { query, facets: JSON.stringify(facets), index: 'downloads', limit: 30 } })
           .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(SearchResult)), Effect.mapError(fail('Mod search failed')))
         return result.hits
       })
