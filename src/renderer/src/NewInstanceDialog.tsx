@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Box, Check, ChevronRight, Search } from 'lucide-react'
+import { Box, Check, ChevronLeft, Search } from 'lucide-react'
 import type { LoaderType, McVersion } from '../../preload'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -52,7 +52,8 @@ export function NewInstanceDialog({
   const [version, setVersion] = useState('')
   const [customName, setCustomName] = useState<string | null>(null)
   const [loader, setLoader] = useState<LoaderType>('vanilla')
-  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  // the major version whose versions are listed, else the majors are
+  const [drilled, setDrilled] = useState<string | null>(null)
   const [fabricVersions, setFabricVersions] = useState<Set<string> | null>(null)
 
   useEffect(() => {
@@ -71,6 +72,7 @@ export function NewInstanceDialog({
     setSnapshots(false)
     setCustomName(null)
     setLoader('vanilla')
+    setDrilled(null)
     setError(null)
     versionsCache ??= window.api.versions().catch((e) => {
       versionsCache = undefined
@@ -81,7 +83,6 @@ export function NewInstanceDialog({
         if (!active) return
         setVersions(list)
         setVersion(list.find((v) => v.type === 'release')?.id ?? '')
-        setExpanded(new Set())
       },
       (e) => {
         if (active) setError(String(e))
@@ -100,12 +101,9 @@ export function NewInstanceDialog({
   // the list is newest first: a version with no major joins the group of the release it led up to
   let last = ''
   const groups = Map.groupBy(shown, (v) => (last = major(v.id) ?? last))
-  const toggle = (group: string): void =>
-    setExpanded((e) => {
-      const next = new Set(e)
-      if (!next.delete(group)) next.add(group)
-      return next
-    })
+  // searching, snapshots or fabric can empty the drilled major: show the majors again
+  const drill = drilled ? groups.get(drilled) : undefined
+  const selectedMajor = [...groups].find(([, list]) => list.some((v) => v.id === version))?.[0]
 
   // switching to fabric can hide the selected version: fall back to the newest supported one
   useEffect(() => {
@@ -224,39 +222,46 @@ export function NewInstanceDialog({
               onChange={(e) => setFilter(e.target.value)}
             />
           </div>
-          <div className="relative h-[34vh] min-h-0 max-h-72 overflow-y-auto overscroll-none rounded-xl border bg-sidebar">
-            <div className="p-1.5" role="radiogroup" aria-label="Minecraft versions">
-              {!versions && !error && <p className="p-3 text-muted-foreground">Loading versions…</p>}
-              {versions && loader === 'fabric' && !fabricVersions && !error && (
-                <p className="p-3 text-muted-foreground">Loading Fabric versions…</p>
-              )}
-              {versions && (loader === 'vanilla' || fabricVersions) && !shown.length && (
-                <p className="p-3 text-muted-foreground">No matching versions.</p>
-              )}
-              {[...groups].map(([group, list]) => {
-                // a group shows as its newest full release (never a snapshot or pre-release); opening it shows the rest
-                const head = list.find((v) => v.type === 'release') ?? list[0]
-                const rest = list.filter((v) => v !== head)
-                // searching shows every match without needing to open its group
-                const open = !!query || expanded.has(group)
-                return (
-                  <div key={group}>
-                    <div className="flex items-center">
-                      <button
-                        onClick={() => toggle(group)}
-                        aria-label={`Older ${group} versions`}
-                        aria-expanded={open}
-                        className={cn('rounded-lg p-2 text-muted-foreground hover:bg-muted', !rest.length && 'invisible')}
-                      >
-                        <ChevronRight className={cn('size-4 transition-transform', open && 'rotate-90')} />
-                      </button>
-                      <div className="min-w-0 flex-1">{row(head)}</div>
-                    </div>
-                    {open && rest.length > 0 && <div className="pl-8">{rest.map(row)}</div>}
-                  </div>
-                )
-              })}
-            </div>
+          <div className="flex h-[34vh] min-h-0 max-h-72 overflow-hidden rounded-xl border bg-sidebar">
+            {drill ? (
+              <>
+                <button
+                  onClick={() => setDrilled(null)}
+                  aria-label="All major versions"
+                  className="flex w-24 shrink-0 flex-col items-center justify-center gap-1 border-r text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <ChevronLeft className="size-4" />
+                  <span className="text-lg font-semibold text-foreground">{drilled}</span>
+                </button>
+                <div className="min-w-0 flex-1 overflow-y-auto overscroll-none p-1.5" role="radiogroup" aria-label="Minecraft versions">
+                  {drill.map(row)}
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 overflow-y-auto overscroll-none p-1.5">
+                {!versions && !error && <p className="p-3 text-muted-foreground">Loading versions…</p>}
+                {versions && loader === 'fabric' && !fabricVersions && !error && (
+                  <p className="p-3 text-muted-foreground">Loading Fabric versions…</p>
+                )}
+                {versions && (loader === 'vanilla' || fabricVersions) && !shown.length && (
+                  <p className="p-3 text-muted-foreground">No matching versions.</p>
+                )}
+                <div className="grid grid-cols-4 gap-1">
+                  {[...groups.keys()].map((group) => (
+                    <button
+                      key={group}
+                      onClick={() => setDrilled(group)}
+                      className={cn(
+                        'rounded-lg px-3 py-2.5 font-medium hover:bg-muted',
+                        group === selectedMajor && 'bg-sidebar-accent text-primary hover:bg-sidebar-accent'
+                      )}
+                    >
+                      {group}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
