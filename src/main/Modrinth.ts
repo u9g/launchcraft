@@ -21,8 +21,6 @@ export const ModHit = Schema.Struct({
 export type ModHit = typeof ModHit.Type
 const SearchResult = Schema.Struct({ hits: Schema.Array(ModHit) })
 
-const HitCount = Schema.Struct({ total_hits: Schema.Number })
-
 const Categories = Schema.Array(Schema.Struct({ name: Schema.String, project_type: Schema.String, header: Schema.String }))
 
 const Project = Schema.Struct({ id: Schema.String, title: Schema.String, icon_url: Schema.NullOr(Schema.String) })
@@ -96,20 +94,27 @@ export class Modrinth extends Context.Service<
         return config
       })
 
-      // how many fabric mods a category has, to rank categories by popularity
-      const modCount = (category: string) =>
+      // how popular a category is: the downloads of its 10 most downloaded fabric mods
+      const popularity = (category: string) =>
         api
           .get('/search', {
-            urlParams: { limit: 0, facets: JSON.stringify([['project_type:mod'], ['categories:fabric'], [`categories:${category}`]]) }
+            urlParams: {
+              index: 'downloads',
+              limit: 10,
+              facets: JSON.stringify([['project_type:mod'], ['categories:fabric'], [`categories:${category}`]])
+            }
           })
-          .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(HitCount)), Effect.map((r) => r.total_hits))
+          .pipe(
+            Effect.flatMap(HttpClientResponse.schemaBodyJson(SearchResult)),
+            Effect.map((r) => r.hits.reduce((sum, h) => sum + h.downloads, 0))
+          )
 
       // most popular first
       const categories = api.get('/tag/category').pipe(
         Effect.flatMap(HttpClientResponse.schemaBodyJson(Categories)),
         Effect.map((all) => all.filter((c) => c.project_type === 'mod' && c.header === 'categories').map((c) => c.name)),
         Effect.flatMap((names) =>
-          Effect.forEach(names, (name) => Effect.map(modCount(name), (count) => ({ name, count })), { concurrency: 'unbounded' })
+          Effect.forEach(names, (name) => Effect.map(popularity(name), (count) => ({ name, count })), { concurrency: 'unbounded' })
         ),
         Effect.map((counted) => counted.sort((a, b) => b.count - a.count).map((c) => c.name)),
         Effect.mapError(fail('Could not fetch mod categories'))
