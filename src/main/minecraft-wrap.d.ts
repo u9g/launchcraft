@@ -30,7 +30,7 @@ declare module 'minecraft-wrap' {
     javaPath: string
     client: ChildProcess | null
     prepare(): Promise<void>
-    setAuthInfo(playerName: string, uuid: string, accessToken: string, userProperties?: unknown): void
+    setAuthInfo(playerName: string, uuid: string, accessToken: string, userProperties?: unknown, userType?: 'legacy' | 'msa'): void
     start(): Promise<void>
     stop(): Promise<void>
   }

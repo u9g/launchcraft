@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json --composite false && tsc --noEmit -p tsconfig.web.json --composite false"
   },
   "dependencies": {
-    "minecraft-wrap": "github:u9g/node-minecraft-wrap-1#support-latest"
+    "minecraft-wrap": "github:u9g/node-minecraft-wrap-1#support-latest",
+    "prismarine-auth": "^3.1.1"
   },
   "devDependencies": {
     "@electron-toolkit/tsconfig": "^2.0.0",

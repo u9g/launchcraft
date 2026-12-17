@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FolderOpen, Play, Plus, Square, Trash2 } from 'lucide-react'
-import type { Instance, Progress as ProgressInfo } from '../../preload'
+import type { Account, Instance, Progress as ProgressInfo } from '../../preload'
+import { AccountPanel } from './AccountPanel'
 import { NewInstanceDialog } from './NewInstanceDialog'
 import {
   AlertDialog,
@@ -15,8 +16,6 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
@@ -26,7 +25,7 @@ export default function App(): React.JSX.Element {
   const [selected, setSelected] = useState<string | null>(null)
   const [logs, setLogs] = useState<Record<string, string[]>>({})
   const [progress, setProgress] = useState<Record<string, ProgressInfo | undefined>>({})
-  const [username, setUsername] = useState(() => localStorage.username || 'Player')
+  const [account, setAccount] = useState<Account | null>(null)
   const [wizardOpen, setWizardOpen] = useState(false)
 
   const refresh = useCallback(async (select?: string) => {
@@ -82,18 +81,7 @@ export default function App(): React.JSX.Element {
             ))}
           </div>
         </ScrollArea>
-        <div className="flex flex-col gap-2 border-t p-3">
-          <Label htmlFor="username">Username</Label>
-          <Input
-            id="username"
-            spellCheck={false}
-            value={username}
-            onChange={(e) => {
-              setUsername(e.target.value)
-              localStorage.username = e.target.value
-            }}
-          />
-        </div>
+        <AccountPanel account={account} onAccountChange={setAccount} />
       </aside>
 
       <main className="flex min-w-0 flex-1 flex-col gap-4 p-6">
@@ -103,10 +91,11 @@ export default function App(): React.JSX.Element {
             instance={instance}
             log={logs[instance.id] ?? []}
             progress={progress[instance.id]}
+            signedIn={!!account}
             onLaunch={() => {
               setLogs((l) => ({ ...l, [instance.id]: [] }))
               setProgress((pr) => ({ ...pr, [instance.id]: { stage: 'Starting', done: 0, total: 0 } }))
-              window.api.launch(instance.id, username || 'Player')
+              window.api.launch(instance.id)
             }}
             onDelete={async () => {
               if (instance.running) await window.api.kill(instance.id)
@@ -133,12 +122,14 @@ function InstanceView({
   instance,
   log,
   progress,
+  signedIn,
   onLaunch,
   onDelete
 }: {
   instance: Instance
   log: string[]
   progress?: ProgressInfo
+  signedIn: boolean
   onLaunch: () => void
   onDelete: () => void
 }): React.JSX.Element {
@@ -162,7 +153,11 @@ function InstanceView({
             <Square /> Kill
           </Button>
         ) : (
-          <Button disabled={!!progress} onClick={onLaunch}>
+          <Button
+            disabled={!!progress || !signedIn}
+            title={signedIn ? undefined : 'Sign in with Microsoft to play'}
+            onClick={onLaunch}
+          >
             <Play /> {progress ? 'Preparing…' : 'Launch'}
           </Button>
         )}

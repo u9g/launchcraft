@@ -1,15 +1,17 @@
 import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { LauncherDownload, WrapClient } from 'minecraft-wrap'
+import { Authflow } from 'prismarine-auth'
 import { execFileSync, type ChildProcess } from 'child_process'
-import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
-import type { Events, Instance } from '../preload'
+import type { Account, Events, Instance } from '../preload'
 
 const OS = ({ darwin: 'osx', win32: 'windows' } as const)[process.platform as string] ?? 'linux'
 const root = app.getPath('userData')
 const shared = path.join(root, 'shared') // versions, libraries, assets shared by every instance
 const instancesDir = path.join(root, 'instances')
+const authDir = path.join(root, 'auth') // prismarine-auth token cache
+const accountFile = path.join(root, 'account.json')
 const dl = new LauncherDownload(shared, OS)
 const running = new Map<string, ChildProcess>()
 let win: BrowserWindow | undefined
@@ -27,11 +29,19 @@ function listInstances(): Instance[] {
     .sort((a, b) => a.name.localeCompare(b.name))
 }
 
-function offlineUuid(name: string): string {
-  const h = crypto.createHash('md5').update('OfflinePlayer:' + name).digest()
-  h[6] = (h[6] & 0x0f) | 0x30
-  h[8] = (h[8] & 0x3f) | 0x80
-  return h.toString('hex')
+let loginUrl: string | undefined
+
+// Device code flow: the renderer shows the code, the token cache makes later calls silent
+async function minecraftToken(): Promise<{ token: string; account: Account }> {
+  const flow = new Authflow('account', authDir, undefined, (res) => {
+    loginUrl = res.verification_uri
+    send('loginCode', { code: res.user_code, url: res.verification_uri })
+  })
+  const { token, profile } = await flow.getMinecraftJavaToken({ fetchProfile: true }).finally(() => send('loginCode', null))
+  if (!profile?.id) throw new Error('This Microsoft account does not own Minecraft: Java Edition')
+  const account = { id: profile.id, name: profile.name }
+  fs.writeFileSync(accountFile, JSON.stringify(account))
+  return { token, account }
 }
 
 function javaFor(major: number): string {
@@ -43,12 +53,14 @@ function javaFor(major: number): string {
   }
 }
 
-async function launch(id: string, username: string): Promise<void> {
+async function launch(id: string): Promise<void> {
   const { version } = JSON.parse(fs.readFileSync(instanceFile(id), 'utf8'))
   const gameDir = path.join(instanceDir(id), 'minecraft')
   fs.mkdirSync(gameDir, { recursive: true })
   const progress = (stage: string, done = 0, total = 0): void => send('progress', { id, stage, done, total })
 
+  progress('Signing in')
+  const { token, account } = await minecraftToken()
   progress('Fetching version info')
   const info = await dl.getVersionInfos(version)
   // download assets here only to report progress; prepare() reuses the files
@@ -61,7 +73,7 @@ async function launch(id: string, username: string): Promise<void> {
   const major = info.javaVersion?.majorVersion ?? 8
   const client = new WrapClient(shared, version, 2048, undefined, { gameDir, javaPath: javaFor(major) })
   await client.prepare()
-  client.setAuthInfo(username, offlineUuid(username), '0')
+  client.setAuthInfo(account.name, account.id, token, undefined, 'msa')
   progress('Launching')
 
   send('log', { id, line: `> ${client.javaPath} (Java ${major} requested)` })
@@ -91,8 +103,17 @@ ipcMain.handle('create', (_, { name, version }: { name: string; version: string 
 ipcMain.handle('remove', (_, id: string) => fs.rmSync(instanceDir(id), { recursive: true, force: true }))
 ipcMain.handle('folder', (_, id: string) => shell.openPath(instanceDir(id)))
 ipcMain.handle('kill', (_, id: string) => running.get(id)?.kill())
-ipcMain.handle('launch', (_, id: string, username: string) =>
-  launch(id, username).catch((err) => {
+ipcMain.handle('account', (): Account | null =>
+  fs.existsSync(accountFile) ? JSON.parse(fs.readFileSync(accountFile, 'utf8')) : null
+)
+ipcMain.handle('login', async () => (await minecraftToken()).account)
+ipcMain.handle('openLoginPage', () => loginUrl && shell.openExternal(loginUrl))
+ipcMain.handle('logout', () => {
+  fs.rmSync(authDir, { recursive: true, force: true })
+  fs.rmSync(accountFile, { force: true })
+})
+ipcMain.handle('launch', (_, id: string) =>
+  launch(id).catch((err) => {
     send('log', { id, line: 'Error: ' + (err.stack || err) })
     send('state', { id, running: false })
   })
