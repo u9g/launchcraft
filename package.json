@@ -1,0 +1,38 @@
+{
+  "name": "mc-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A MultiMC-style Minecraft launcher built on minecraft-wrap",
+  "main": "./out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json --composite false && tsc --noEmit -p tsconfig.web.json --composite false"
+  },
+  "dependencies": {
+    "minecraft-wrap": "github:u9g/node-minecraft-wrap-1#support-latest"
+  },
+  "devDependencies": {
+    "@electron-toolkit/tsconfig": "^2.0.0",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "electron": "^45.8.1",
+    "electron-vite": "^6.0.0",
+    "lucide-react": "^1.94.0",
+    "radix-ui": "^1.9.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "shadcn": "^4.24.1",
+    "tailwindcss": "^4.3.5",
+    "tw-animate-css": "^1.5.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}
