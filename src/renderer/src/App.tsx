@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Box, Terminal, FolderOpen, Play, Plus, Square, Trash2 } from 'lucide-react'
+import { Box, Terminal, FolderOpen, Package, Play, Plus, Square, Trash2 } from 'lucide-react'
 import type { Account, Instance, Progress as ProgressInfo } from '../../preload'
 import { AccountPanel } from './AccountPanel'
+import { ModsDialog } from './ModsDialog'
 import { NewInstanceDialog } from './NewInstanceDialog'
 import {
   AlertDialog,
@@ -26,6 +27,7 @@ export default function App(): React.JSX.Element {
   const [progress, setProgress] = useState<Record<string, ProgressInfo | undefined>>({})
   const [account, setAccount] = useState<Account | null>(null)
   const [wizardOpen, setWizardOpen] = useState(false)
+  const [modsOpen, setModsOpen] = useState(false)
 
   const refresh = useCallback(async (select?: string) => {
     const list = await window.api.list()
@@ -78,7 +80,10 @@ export default function App(): React.JSX.Element {
                 <Box className="size-5 shrink-0" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] leading-5 font-medium tracking-tight">{i.name}</span>
-                  <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">{i.version}</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground tabular-nums">
+                    {i.version}
+                    {i.loader && ' · Fabric'}
+                  </span>
                 </span>
                 {i.running && <span title="Running" className="size-2 shrink-0 rounded-full bg-primary" />}
               </button>
@@ -96,6 +101,7 @@ export default function App(): React.JSX.Element {
             log={logs[instance.id] ?? []}
             progress={progress[instance.id]}
             signedIn={!!account}
+            onMods={() => setModsOpen(true)}
             onLaunch={() => {
               setLogs((l) => ({ ...l, [instance.id]: [] }))
               setProgress((pr) => ({ ...pr, [instance.id]: { stage: 'Starting', done: 0, total: 0 } }))
@@ -117,7 +123,23 @@ export default function App(): React.JSX.Element {
         )}
       </main>
 
-      <NewInstanceDialog open={wizardOpen} onOpenChange={setWizardOpen} onCreated={(id) => refresh(id)} />
+      <NewInstanceDialog
+        open={wizardOpen}
+        onOpenChange={setWizardOpen}
+        onCreated={async (id, loader) => {
+          await refresh(id)
+          // pick mods right away; they can also be added later from the instance
+          if (loader === 'fabric') setModsOpen(true)
+        }}
+      />
+      {instance?.loader && (
+        <ModsDialog
+          instance={instance}
+          open={modsOpen}
+          onOpenChange={setModsOpen}
+          onModsChange={(mods) => setInstances((list) => list.map((i) => (i.id === instance.id ? { ...i, mods } : i)))}
+        />
+      )}
     </div>
   )
 }
@@ -127,6 +149,7 @@ function InstanceView({
   log,
   progress,
   signedIn,
+  onMods,
   onLaunch,
   onDelete
 }: {
@@ -134,6 +157,7 @@ function InstanceView({
   log: string[]
   progress?: ProgressInfo
   signedIn: boolean
+  onMods: () => void
   onLaunch: () => void
   onDelete: () => void
 }): React.JSX.Element {
@@ -148,7 +172,10 @@ function InstanceView({
   return (
     <>
       <header className="landscape flex min-h-40 shrink-0 flex-col items-start justify-center gap-2 rounded-2xl border p-6">
-        <Badge variant="secondary">Minecraft {instance.version}</Badge>
+        <div className="flex gap-1.5">
+          <Badge variant="secondary">Minecraft {instance.version}</Badge>
+          {instance.loader && <Badge variant="secondary">Fabric {instance.loader.version}</Badge>}
+        </div>
         <h1 className="max-w-full truncate text-3xl font-semibold tracking-tight" title={instance.name}>
           {instance.name}
         </h1>
@@ -167,6 +194,11 @@ function InstanceView({
             onClick={onLaunch}
           >
             <Play fill="currentColor" /> Launch
+          </Button>
+        )}
+        {instance.loader && (
+          <Button variant="outline" onClick={onMods}>
+            <Package /> Mods{instance.mods.length > 0 && ` (${instance.mods.length})`}
           </Button>
         )}
         <Button variant="outline" onClick={() => window.api.folder(instance.id)}>

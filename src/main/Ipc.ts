@@ -1,21 +1,30 @@
 import { ipcMain, shell } from 'electron'
 import { Effect, Layer, Schema, type Scope } from 'effect'
 import { Auth } from './Auth'
-import { InstanceConfig, Instances } from './Instances'
+import { Fabric } from './Fabric'
+import { Instances } from './Instances'
 import { Launcher } from './Launcher'
+import { Modrinth } from './Modrinth'
 import { MainWindow } from './MainWindow'
+
+const NewInstance = Schema.Struct({
+  name: Schema.String,
+  version: Schema.String,
+  loader: Schema.Literals(['vanilla', 'fabric'])
+})
 
 // Registers every channel the preload exposes, then shows the window
 export const IpcLive = Layer.effectDiscard(
   Effect.gen(function* () {
-    const context = yield* Effect.context<Instances | Auth | Launcher>()
+    type Services = Instances | Auth | Launcher | Fabric | Modrinth
+    const context = yield* Effect.context<Services>()
     const run = Effect.runPromiseWith(context)
 
     // arguments come from the renderer: decode them before use
     const handle = <S extends Schema.Top & { readonly DecodingServices: never }, A, E>(
       channel: string,
       args: S,
-      f: (args: S['Type']) => Effect.Effect<A, E, Instances | Auth | Launcher>
+      f: (args: S['Type']) => Effect.Effect<A, E, Services>
     ): Effect.Effect<void, never, Scope.Scope> =>
       Effect.acquireRelease(
         Effect.sync(() =>
@@ -31,6 +40,8 @@ export const IpcLive = Layer.effectDiscard(
     const instances = yield* Instances
     const auth = yield* Auth
     const launcher = yield* Launcher
+    const fabric = yield* Fabric
+    const modrinth = yield* Modrinth
 
     yield* handle('versions', none, () => launcher.versions)
     yield* handle('list', none, () =>
@@ -40,7 +51,17 @@ export const IpcLive = Layer.effectDiscard(
         )
       )
     )
-    yield* handle('create', Schema.Tuple([InstanceConfig]), ([config]) => instances.create(config))
+    yield* handle('fabricVersions', none, () => fabric.gameVersions)
+    yield* handle('create', Schema.Tuple([NewInstance]), ([{ name, version, loader }]) =>
+      loader === 'fabric'
+        ? Effect.flatMap(fabric.latestLoader(version), (loaderVersion) =>
+            instances.create({ name, version, loader: { type: 'fabric', version: loaderVersion }, mods: [] })
+          )
+        : instances.create({ name, version, mods: [] })
+    )
+    yield* handle('modSearch', Schema.Tuple([Schema.String, Schema.String]), ([id, query]) => modrinth.search(id, query))
+    yield* handle('modInstall', Schema.Tuple([Schema.String, Schema.String]), ([id, project]) => modrinth.install(id, project))
+    yield* handle('modRemove', Schema.Tuple([Schema.String, Schema.String]), ([id, project]) => modrinth.remove(id, project))
     yield* handle('remove', id, ([id]) => Effect.andThen(launcher.kill(id), instances.remove(id)))
     yield* handle('folder', id, ([id]) => Effect.promise(() => shell.openPath(instances.dir(id))))
     yield* handle('launch', id, ([id]) => launcher.launch(id))

@@ -2,13 +2,15 @@ import { app } from 'electron'
 import { Layer } from 'effect'
 import { NodeFileSystem, NodeRuntime } from '@effect/platform-node'
 import { Auth } from './Auth'
+import { Fabric } from './Fabric'
 import { Instances } from './Instances'
 import { IpcLive } from './Ipc'
 import { Launcher } from './Launcher'
 import { MainWindow } from './MainWindow'
+import { Modrinth } from './Modrinth'
 
-const ServicesLive = Launcher.layer.pipe(
-  Layer.provideMerge(Layer.mergeAll(Auth.layer, Instances.layer)),
+const ServicesLive = Layer.mergeAll(Launcher.layer, Modrinth.layer).pipe(
+  Layer.provideMerge(Layer.mergeAll(Auth.layer, Instances.layer, Fabric.layer)),
   Layer.provideMerge(MainWindow.layer),
   Layer.provideMerge(NodeFileSystem.layer)
 )

@@ -4,6 +4,7 @@ import { LauncherDownload, WrapClient } from 'minecraft-wrap'
 import { Cause, Context, Effect, Exit, FiberMap, FileSystem, Layer, Queue, Ref, Schema, Stream } from 'effect'
 import type { McVersion } from '../preload'
 import { Auth } from './Auth'
+import { Fabric } from './Fabric'
 import { Instances } from './Instances'
 import { MainWindow } from './MainWindow'
 import { sharedDir } from './paths'
@@ -48,6 +49,7 @@ export class Launcher extends Context.Service<
       const window = yield* MainWindow
       const instances = yield* Instances
       const auth = yield* Auth
+      const fabric = yield* Fabric
       const running = yield* FiberMap.make<string>()
       const dl = new LauncherDownload(sharedDir, OS)
 
@@ -60,7 +62,7 @@ export class Launcher extends Context.Service<
           window.send('progress', { id, stage, done, total })
         const log = (line: string): Effect.Effect<void> => window.send('log', { id, line })
 
-        const { version } = yield* instances.read(id)
+        const config = yield* instances.read(id)
         const gameDir = instances.gameDir(id)
         yield* fs.makeDirectory(gameDir, { recursive: true })
 
@@ -68,6 +70,8 @@ export class Launcher extends Context.Service<
         const { token, account } = yield* auth.login
 
         yield* progress('Fetching version info')
+        // a fabric instance launches the fabric version, which inherits from the vanilla one
+        const version = config.loader ? yield* fabric.install(config.version, config.loader.version) : config.version
         const info = yield* download('version info', () => dl.getVersionInfos(version))
         // download assets here only to report progress; prepare() reuses the files
         const assets = Object.keys((yield* download('the asset index', () => dl.getAssetIndex(version))).objects)

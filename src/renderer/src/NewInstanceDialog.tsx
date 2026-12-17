@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Box, Check, Search } from 'lucide-react'
-import type { McVersion } from '../../preload'
+import type { LoaderType, McVersion } from '../../preload'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
 let versionsCache: Promise<McVersion[]> | undefined
+let fabricCache: Promise<Set<string>> | undefined
 
 export function NewInstanceDialog({
   open,
@@ -24,7 +25,7 @@ export function NewInstanceDialog({
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onCreated: (id: string) => void
+  onCreated: (id: string, loader: LoaderType) => void
 }): React.JSX.Element {
   const [versions, setVersions] = useState<McVersion[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -33,6 +34,17 @@ export function NewInstanceDialog({
   const [snapshots, setSnapshots] = useState(false)
   const [version, setVersion] = useState('')
   const [customName, setCustomName] = useState<string | null>(null)
+  const [loader, setLoader] = useState<LoaderType>('vanilla')
+  const [fabricVersions, setFabricVersions] = useState<Set<string> | null>(null)
+
+  useEffect(() => {
+    if (loader !== 'fabric' || fabricVersions) return
+    fabricCache ??= window.api.fabricVersions().then((v) => new Set(v)).catch((e) => {
+      fabricCache = undefined
+      throw e
+    })
+    fabricCache.then(setFabricVersions, (e) => setError(String(e)))
+  }, [loader, fabricVersions])
 
   useEffect(() => {
     if (!open) return
@@ -40,6 +52,7 @@ export function NewInstanceDialog({
     setFilter('')
     setSnapshots(false)
     setCustomName(null)
+    setLoader('vanilla')
     setError(null)
     versionsCache ??= window.api.versions().catch((e) => {
       versionsCache = undefined
@@ -60,8 +73,18 @@ export function NewInstanceDialog({
 
   const query = filter.trim().toLowerCase()
   const shown = (versions ?? []).filter(
-    (v) => (v.type === 'release' || (snapshots && v.type === 'snapshot')) && v.id.toLowerCase().includes(query)
+    (v) =>
+      (v.type === 'release' || (snapshots && v.type === 'snapshot')) &&
+      v.id.toLowerCase().includes(query) &&
+      (loader === 'vanilla' || !!fabricVersions?.has(v.id))
   )
+
+  // switching to fabric can hide the selected version: fall back to the newest supported one
+  useEffect(() => {
+    if (loader === 'fabric' && fabricVersions && versions && !fabricVersions.has(version)) {
+      setVersion(versions.find((v) => v.type === 'release' && fabricVersions.has(v.id))?.id ?? '')
+    }
+  }, [loader, fabricVersions, versions, version])
   const name = customName ?? version
   const canCreate = !saving && !!name.trim() && shown.some((v) => v.id === version)
 
@@ -70,8 +93,8 @@ export function NewInstanceDialog({
     setSaving(true)
     setError(null)
     try {
-      const id = await window.api.create({ name: name.trim(), version })
-      onCreated(id)
+      const id = await window.api.create({ name: name.trim(), version, loader })
+      onCreated(id, loader)
       onOpenChange(false)
     } catch (e) {
       setError(String(e))
@@ -108,6 +131,27 @@ export function NewInstanceDialog({
           />
         </div>
 
+        <div className="grid gap-2">
+          <Label>Mod loader</Label>
+          <div className="grid grid-cols-2 gap-1 rounded-xl border bg-sidebar p-1" role="radiogroup" aria-label="Mod loader">
+            {(['vanilla', 'fabric'] as const).map((l) => (
+              <button
+                key={l}
+                role="radio"
+                aria-checked={loader === l}
+                disabled={saving}
+                onClick={() => setLoader(l)}
+                className={cn(
+                  'rounded-lg bg-transparent px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground',
+                  loader === l && 'bg-primary text-primary-foreground hover:text-primary-foreground'
+                )}
+              >
+                {l === 'vanilla' ? 'Vanilla' : 'Fabric'}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="flex min-h-36 flex-col gap-2">
           <div className="flex items-center justify-between">
             <Label htmlFor="version-search">Minecraft version</Label>
@@ -130,7 +174,12 @@ export function NewInstanceDialog({
           <div className="relative h-[34vh] min-h-0 max-h-72 overflow-y-auto overscroll-none rounded-xl border bg-sidebar">
             <div className="p-1.5" role="radiogroup" aria-label="Minecraft versions">
               {!versions && !error && <p className="p-3 text-muted-foreground">Loading versions…</p>}
-              {versions && !shown.length && <p className="p-3 text-muted-foreground">No matching versions.</p>}
+              {versions && loader === 'fabric' && !fabricVersions && !error && (
+                <p className="p-3 text-muted-foreground">Loading Fabric versions…</p>
+              )}
+              {versions && (loader === 'vanilla' || fabricVersions) && !shown.length && (
+                <p className="p-3 text-muted-foreground">No matching versions.</p>
+              )}
               {shown.map((v) => (
                 <label
                   key={v.id}

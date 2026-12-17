@@ -1,11 +1,32 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
+export interface InstalledMod {
+  projectId: string
+  versionId: string
+  title: string
+  filename: string
+  iconUrl: string | null
+}
+
 export interface Instance {
   id: string
   name: string
   version: string
+  loader?: { type: 'fabric'; version: string }
+  mods: ReadonlyArray<InstalledMod>
   running: boolean
 }
+
+export interface ModHit {
+  project_id: string
+  title: string
+  description: string
+  author: string
+  downloads: number
+  icon_url: string | null
+}
+
+export type LoaderType = 'vanilla' | 'fabric'
 
 export interface McVersion {
   id: string
@@ -35,7 +56,12 @@ const api = {
   isMac: process.platform === 'darwin',
   versions: (): Promise<McVersion[]> => ipcRenderer.invoke('versions'),
   list: (): Promise<Instance[]> => ipcRenderer.invoke('list'),
-  create: (opts: { name: string; version: string }): Promise<string> => ipcRenderer.invoke('create', opts),
+  fabricVersions: (): Promise<string[]> => ipcRenderer.invoke('fabricVersions'),
+  create: (opts: { name: string; version: string; loader: LoaderType }): Promise<string> =>
+    ipcRenderer.invoke('create', opts),
+  modSearch: (id: string, query: string): Promise<ModHit[]> => ipcRenderer.invoke('modSearch', id, query),
+  modInstall: (id: string, projectId: string): Promise<InstalledMod[]> => ipcRenderer.invoke('modInstall', id, projectId),
+  modRemove: (id: string, projectId: string): Promise<InstalledMod[]> => ipcRenderer.invoke('modRemove', id, projectId),
   remove: (id: string): Promise<void> => ipcRenderer.invoke('remove', id),
   folder: (id: string): Promise<void> => ipcRenderer.invoke('folder', id),
   launch: (id: string): Promise<void> => ipcRenderer.invoke('launch', id),
