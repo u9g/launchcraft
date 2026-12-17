@@ -80,9 +80,8 @@ export function NewInstanceDialog({
       (list) => {
         if (!active) return
         setVersions(list)
-        const latest = list.find((v) => v.type === 'release')?.id ?? ''
-        setVersion(latest)
-        setExpanded(new Set([major(latest) ?? '']))
+        setVersion(list.find((v) => v.type === 'release')?.id ?? '')
+        setExpanded(new Set())
       },
       (e) => {
         if (active) setError(String(e))
@@ -111,9 +110,7 @@ export function NewInstanceDialog({
   // switching to fabric can hide the selected version: fall back to the newest supported one
   useEffect(() => {
     if (loader === 'fabric' && fabricVersions && versions && !fabricVersions.has(version)) {
-      const latest = versions.find((v) => v.type === 'release' && fabricVersions.has(v.id))?.id ?? ''
-      setVersion(latest)
-      setExpanded((e) => new Set(e).add(major(latest) ?? ''))
+      setVersion(versions.find((v) => v.type === 'release' && fabricVersions.has(v.id))?.id ?? '')
     }
   }, [loader, fabricVersions, versions, version])
   const name = customName ?? version
@@ -133,6 +130,31 @@ export function NewInstanceDialog({
       setSaving(false)
     }
   }
+
+  const row = (v: McVersion): React.JSX.Element => (
+    <label
+      key={v.id}
+      className={cn(
+        'relative flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring',
+        v.id === version && 'bg-sidebar-accent text-primary hover:bg-sidebar-accent'
+      )}
+    >
+      <input
+        type="radio"
+        name="version"
+        className="sr-only"
+        disabled={saving}
+        checked={v.id === version}
+        onChange={() => setVersion(v.id)}
+      />
+      <Check className={cn('size-4', v.id !== version && 'invisible')} />
+      <span className="font-medium">{v.id}</span>
+      {v.type === 'snapshot' && <span className="text-xs text-muted-foreground">Snapshot</span>}
+      <span title={new Date(v.releaseTime).toLocaleString()} className="ml-auto text-xs text-muted-foreground tabular-nums">
+        {ago(v.releaseTime)}
+      </span>
+    </label>
+  )
 
   return (
     <Dialog open={open} onOpenChange={saving ? undefined : onOpenChange}>
@@ -212,56 +234,25 @@ export function NewInstanceDialog({
                 <p className="p-3 text-muted-foreground">No matching versions.</p>
               )}
               {[...groups].map(([group, list]) => {
+                // a group shows as its newest full release (never a snapshot or pre-release); opening it shows the rest
+                const head = list.find((v) => v.type === 'release') ?? list[0]
+                const rest = list.filter((v) => v !== head)
                 // searching shows every match without needing to open its group
                 const open = !!query || expanded.has(group)
-                // picking the group picks its newest full release, never a snapshot or pre-release
-                const newest = list.find((v) => v.type === 'release')
                 return (
                   <div key={group}>
-                    <div className="flex items-center rounded-lg hover:bg-muted">
-                      <button onClick={() => toggle(group)} aria-label={`Show ${group} versions`} aria-expanded={open} className="py-2 pl-3">
-                        <ChevronRight className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-90')} />
-                      </button>
+                    <div className="flex items-center">
                       <button
-                        disabled={saving || !newest}
-                        onClick={() => {
-                          if (!newest) return
-                          setVersion(newest.id)
-                          setExpanded((e) => new Set(e).add(group))
-                        }}
-                        className="flex flex-1 items-center gap-2 py-2 pr-3 pl-2 text-left"
+                        onClick={() => toggle(group)}
+                        aria-label={`Older ${group} versions`}
+                        aria-expanded={open}
+                        className={cn('rounded-lg p-2 text-muted-foreground hover:bg-muted', !rest.length && 'invisible')}
                       >
-                        <span className="font-medium">{group}</span>
+                        <ChevronRight className={cn('size-4 transition-transform', open && 'rotate-90')} />
                       </button>
+                      <div className="min-w-0 flex-1">{row(head)}</div>
                     </div>
-                    {open && (
-                      <div className="pl-4">
-                        {list.map((v) => (
-                          <label
-                            key={v.id}
-                            className={cn(
-                              'relative flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring',
-                              v.id === version && 'bg-sidebar-accent text-primary hover:bg-sidebar-accent'
-                            )}
-                          >
-                            <input
-                              type="radio"
-                              name="version"
-                              className="sr-only"
-                              disabled={saving}
-                              checked={v.id === version}
-                              onChange={() => setVersion(v.id)}
-                            />
-                            <Check className={cn('size-4', v.id !== version && 'invisible')} />
-                            <span className="font-medium">{v.id}</span>
-                            {v.type === 'snapshot' && <span className="text-xs text-muted-foreground">Snapshot</span>}
-                            <span title={new Date(v.releaseTime).toLocaleString()} className="ml-auto text-xs text-muted-foreground tabular-nums">
-                              {ago(v.releaseTime)}
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    )}
+                    {open && rest.length > 0 && <div className="pl-8">{rest.map(row)}</div>}
                   </div>
                 )
               })}
