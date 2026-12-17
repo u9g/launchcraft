@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 
+const released = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 let versionsCache: Promise<McVersion[]> | undefined
 let fabricCache: Promise<Set<string>> | undefined
 
@@ -199,7 +200,9 @@ export function NewInstanceDialog({
                   <Check className={cn('size-4', v.id !== version && 'invisible')} />
                   <span className="font-medium">{v.id}</span>
                   {v.type === 'snapshot' && <span className="text-xs text-muted-foreground">Snapshot</span>}
-                  <span className="ml-auto text-xs text-muted-foreground tabular-nums">{v.releaseTime.slice(0, 10)}</span>
+                  <span title={new Date(v.releaseTime).toLocaleString()} className="ml-auto text-xs text-muted-foreground tabular-nums">
+                    {released.format(new Date(v.releaseTime))}
+                  </span>
                 </label>
               ))}
             </div>
