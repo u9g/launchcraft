@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Box, Terminal, FolderOpen, Package, Play, Plus, Square, Trash2 } from 'lucide-react'
+import { Box, Terminal, FolderOpen, Package, Pencil, Play, Plus, Square, Trash2 } from 'lucide-react'
 import type { Account, Instance, Progress as ProgressInfo } from '../../preload'
 import { AccountPanel } from './AccountPanel'
 import { ModsDialog } from './ModsDialog'
@@ -102,6 +102,10 @@ export default function App(): React.JSX.Element {
             progress={progress[instance.id]}
             signedIn={!!account}
             onMods={() => setModsOpen(true)}
+            onRename={async (name) => {
+              await window.api.rename(instance.id, name)
+              setInstances((list) => list.map((i) => (i.id === instance.id ? { ...i, name } : i)))
+            }}
             onLaunch={() => {
               setLogs((l) => ({ ...l, [instance.id]: [] }))
               setProgress((pr) => ({ ...pr, [instance.id]: { stage: 'Starting', done: 0, total: 0 } }))
@@ -150,6 +154,7 @@ function InstanceView({
   progress,
   signedIn,
   onMods,
+  onRename,
   onLaunch,
   onDelete
 }: {
@@ -158,6 +163,7 @@ function InstanceView({
   progress?: ProgressInfo
   signedIn: boolean
   onMods: () => void
+  onRename: (name: string) => Promise<void>
   onLaunch: () => void
   onDelete: () => void
 }): React.JSX.Element {
@@ -176,9 +182,7 @@ function InstanceView({
           <Badge variant="secondary">Minecraft {instance.version}</Badge>
           {instance.loader && <Badge variant="secondary">Fabric {instance.loader.version}</Badge>}
         </div>
-        <h1 className="max-w-full truncate text-3xl font-semibold tracking-tight" title={instance.name}>
-          {instance.name}
-        </h1>
+        <InstanceName name={instance.name} onRename={onRename} />
       </header>
       <div className="flex flex-wrap items-center gap-2">
         {instance.running || progress ? (
@@ -255,5 +259,46 @@ function InstanceView({
         </pre>
       </section>
     </>
+  )
+}
+
+// the instance name: click to rename, enter or leaving the field saves, escape cancels
+function InstanceName({ name, onRename }: { name: string; onRename: (name: string) => Promise<void> }): React.JSX.Element {
+  const [draft, setDraft] = useState<string | null>(null)
+  // escape unmounts the field, which can still fire its blur: that blur must not save
+  const cancelled = useRef(false)
+  const save = (): void => {
+    if (cancelled.current) return
+    const next = draft?.trim()
+    setDraft(null)
+    if (next && next !== name) void onRename(next)
+  }
+  return draft === null ? (
+    <button
+      onClick={() => {
+        cancelled.current = false
+        setDraft(name)
+      }}
+      title="Rename" className="group flex max-w-full items-center gap-2 text-left">
+      <h1 className="truncate text-3xl font-semibold tracking-tight">{name}</h1>
+      <Pencil className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+    </button>
+  ) : (
+    <input
+      autoFocus
+      aria-label="Instance name"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onFocus={(e) => e.target.select()}
+      onBlur={save}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur()
+        if (e.key === 'Escape') {
+          cancelled.current = true
+          setDraft(null)
+        }
+      }}
+      className="w-full max-w-xl rounded-lg border bg-background/60 px-2 text-3xl font-semibold tracking-tight outline-none focus:ring-2 focus:ring-ring"
+    />
   )
 }

@@ -65,6 +65,9 @@ export const IpcLive = Layer.effectDiscard(
     )
     yield* handle('modInstall', Schema.Tuple([Schema.String, Schema.String]), ([id, project]) => modrinth.install(id, project))
     yield* handle('modRemove', Schema.Tuple([Schema.String, Schema.String]), ([id, project]) => modrinth.remove(id, project))
+    yield* handle('rename', Schema.Tuple([Schema.String, Schema.NonEmptyString]), ([id, name]) =>
+      Effect.asVoid(instances.update(id, (config) => ({ ...config, name })))
+    )
     yield* handle('remove', id, ([id]) => Effect.andThen(launcher.kill(id), instances.remove(id)))
     yield* handle('folder', id, ([id]) => Effect.promise(() => shell.openPath(instances.dir(id))))
     yield* handle('launch', id, ([id]) => launcher.launch(id))

@@ -64,6 +64,7 @@ const api = {
     ipcRenderer.invoke('modSearch', id, query, category),
   modInstall: (id: string, projectId: string): Promise<InstalledMod[]> => ipcRenderer.invoke('modInstall', id, projectId),
   modRemove: (id: string, projectId: string): Promise<InstalledMod[]> => ipcRenderer.invoke('modRemove', id, projectId),
+  rename: (id: string, name: string): Promise<void> => ipcRenderer.invoke('rename', id, name),
   remove: (id: string): Promise<void> => ipcRenderer.invoke('remove', id),
   folder: (id: string): Promise<void> => ipcRenderer.invoke('folder', id),
   launch: (id: string): Promise<void> => ipcRenderer.invoke('launch', id),
