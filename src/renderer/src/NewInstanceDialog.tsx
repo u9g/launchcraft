@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Box, Check, Search } from 'lucide-react'
+import { Box, Check, ChevronRight, Search } from 'lucide-react'
 import type { LoaderType, McVersion } from '../../preload'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -29,6 +29,9 @@ const ago = (time: string): string => {
   const [unit, size] = units.find(([, size]) => days >= size)!
   return rtf.format(-Math.floor(days / size), unit)
 }
+// the major release a version belongs to: 26 for 26.4.1 (year-based numbering), 1.21 for 1.21.4;
+// none for weekly snapshots (25w14a) and april fools versions
+const major = (id: string): string | undefined => /^(1\.\d+|\d\d)\b/.exec(id)?.[1]
 let versionsCache: Promise<McVersion[]> | undefined
 let fabricCache: Promise<Set<string>> | undefined
 
@@ -49,6 +52,7 @@ export function NewInstanceDialog({
   const [version, setVersion] = useState('')
   const [customName, setCustomName] = useState<string | null>(null)
   const [loader, setLoader] = useState<LoaderType>('vanilla')
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [fabricVersions, setFabricVersions] = useState<Set<string> | null>(null)
 
   useEffect(() => {
@@ -76,7 +80,9 @@ export function NewInstanceDialog({
       (list) => {
         if (!active) return
         setVersions(list)
-        setVersion(list.find((v) => v.type === 'release')?.id ?? '')
+        const latest = list.find((v) => v.type === 'release')?.id ?? ''
+        setVersion(latest)
+        setExpanded(new Set([major(latest) ?? '']))
       },
       (e) => {
         if (active) setError(String(e))
@@ -92,11 +98,22 @@ export function NewInstanceDialog({
       v.id.toLowerCase().includes(query) &&
       (loader === 'vanilla' || !!fabricVersions?.has(v.id))
   )
+  // the list is newest first: a version with no major joins the group of the release it led up to
+  let last = ''
+  const groups = Map.groupBy(shown, (v) => (last = major(v.id) ?? last))
+  const toggle = (group: string): void =>
+    setExpanded((e) => {
+      const next = new Set(e)
+      if (!next.delete(group)) next.add(group)
+      return next
+    })
 
   // switching to fabric can hide the selected version: fall back to the newest supported one
   useEffect(() => {
     if (loader === 'fabric' && fabricVersions && versions && !fabricVersions.has(version)) {
-      setVersion(versions.find((v) => v.type === 'release' && fabricVersions.has(v.id))?.id ?? '')
+      const latest = versions.find((v) => v.type === 'release' && fabricVersions.has(v.id))?.id ?? ''
+      setVersion(latest)
+      setExpanded((e) => new Set(e).add(major(latest) ?? ''))
     }
   }, [loader, fabricVersions, versions, version])
   const name = customName ?? version
@@ -194,30 +211,52 @@ export function NewInstanceDialog({
               {versions && (loader === 'vanilla' || fabricVersions) && !shown.length && (
                 <p className="p-3 text-muted-foreground">No matching versions.</p>
               )}
-              {shown.map((v) => (
-                <label
-                  key={v.id}
-                  className={cn(
-                    'relative flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring',
-                    v.id === version && 'bg-sidebar-accent text-primary hover:bg-sidebar-accent'
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="version"
-                    className="sr-only"
-                    disabled={saving}
-                    checked={v.id === version}
-                    onChange={() => setVersion(v.id)}
-                  />
-                  <Check className={cn('size-4', v.id !== version && 'invisible')} />
-                  <span className="font-medium">{v.id}</span>
-                  {v.type === 'snapshot' && <span className="text-xs text-muted-foreground">Snapshot</span>}
-                  <span title={new Date(v.releaseTime).toLocaleString()} className="ml-auto text-xs text-muted-foreground tabular-nums">
-                    {ago(v.releaseTime)}
-                  </span>
-                </label>
-              ))}
+              {[...groups].map(([group, list]) => {
+                // searching shows every match without needing to open its group
+                const open = !!query || expanded.has(group)
+                return (
+                  <div key={group}>
+                    <button
+                      onClick={() => toggle(group)}
+                      aria-expanded={open}
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-muted"
+                    >
+                      <ChevronRight className={cn('size-4 text-muted-foreground transition-transform', open && 'rotate-90')} />
+                      <span className="font-medium">{group}</span>
+                      <span className="text-xs text-muted-foreground">{list.length} {list.length === 1 ? 'version' : 'versions'}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">{list[0].id} · {ago(list[0].releaseTime)}</span>
+                    </button>
+                    {open && (
+                      <div className="pl-4">
+                        {list.map((v) => (
+                          <label
+                            key={v.id}
+                            className={cn(
+                              'relative flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 hover:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring',
+                              v.id === version && 'bg-sidebar-accent text-primary hover:bg-sidebar-accent'
+                            )}
+                          >
+                            <input
+                              type="radio"
+                              name="version"
+                              className="sr-only"
+                              disabled={saving}
+                              checked={v.id === version}
+                              onChange={() => setVersion(v.id)}
+                            />
+                            <Check className={cn('size-4', v.id !== version && 'invisible')} />
+                            <span className="font-medium">{v.id}</span>
+                            {v.type === 'snapshot' && <span className="text-xs text-muted-foreground">Snapshot</span>}
+                            <span title={new Date(v.releaseTime).toLocaleString()} className="ml-auto text-xs text-muted-foreground tabular-nums">
+                              {ago(v.releaseTime)}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           </div>
         </div>
