@@ -59,7 +59,10 @@ export const IpcLive = Layer.effectDiscard(
           )
         : instances.create({ name, version, mods: [] })
     )
-    yield* handle('modSearch', Schema.Tuple([Schema.String, Schema.String]), ([id, query]) => modrinth.search(id, query))
+    yield* handle('modCategories', none, () => modrinth.categories)
+    yield* handle('modSearch', Schema.Tuple([Schema.String, Schema.String, Schema.NullOr(Schema.String)]), ([id, query, category]) =>
+      modrinth.search(id, query, category)
+    )
     yield* handle('modInstall', Schema.Tuple([Schema.String, Schema.String]), ([id, project]) => modrinth.install(id, project))
     yield* handle('modRemove', Schema.Tuple([Schema.String, Schema.String]), ([id, project]) => modrinth.remove(id, project))
     yield* handle('remove', id, ([id]) => Effect.andThen(launcher.kill(id), instances.remove(id)))

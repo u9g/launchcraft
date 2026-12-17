@@ -21,6 +21,8 @@ export const ModHit = Schema.Struct({
 export type ModHit = typeof ModHit.Type
 const SearchResult = Schema.Struct({ hits: Schema.Array(ModHit) })
 
+const Categories = Schema.Array(Schema.Struct({ name: Schema.String, project_type: Schema.String, header: Schema.String }))
+
 const Project = Schema.Struct({ id: Schema.String, title: Schema.String, icon_url: Schema.NullOr(Schema.String) })
 
 const ModVersion = Schema.Struct({
@@ -49,7 +51,13 @@ type ModVersion = typeof ModVersion.Type
 export class Modrinth extends Context.Service<
   Modrinth,
   {
-    readonly search: (instanceId: string, query: string) => Effect.Effect<ReadonlyArray<ModHit>, ModrinthError | InstanceNotFound>
+    // mod categories (optimization, utility...) to filter searches by
+    readonly categories: Effect.Effect<ReadonlyArray<string>, ModrinthError>
+    readonly search: (
+      instanceId: string,
+      query: string,
+      category: string | null
+    ) => Effect.Effect<ReadonlyArray<ModHit>, ModrinthError | InstanceNotFound>
     readonly install: (
       instanceId: string,
       projectId: string
@@ -86,9 +94,22 @@ export class Modrinth extends Context.Service<
         return config
       })
 
-      const search = Effect.fn('Modrinth.search')(function* (instanceId: string, query: string) {
+      const categories = api.get('/tag/category').pipe(
+        Effect.flatMap(HttpClientResponse.schemaBodyJson(Categories)),
+        Effect.map((all) => all.filter((c) => c.project_type === 'mod' && c.header === 'categories').map((c) => c.name)),
+        Effect.mapError(fail('Could not fetch mod categories'))
+      )
+
+      const search = Effect.fn('Modrinth.search')(function* (instanceId: string, query: string, category: string | null) {
         const { version } = yield* fabricInstance(instanceId)
-        const facets = [['project_type:mod'], ['categories:fabric'], [`versions:${version}`]]
+        const facets = [
+          ['project_type:mod'],
+          ['categories:fabric'],
+          [`versions:${version}`],
+          // server-only mods do nothing in a client instance
+          ['client_side:required', 'client_side:optional'],
+          ...(category ? [[`categories:${category}`]] : [])
+        ]
         const result = yield* api
           .get('/search', { urlParams: { query, facets: JSON.stringify(facets), limit: 30 } })
           .pipe(Effect.flatMap(HttpClientResponse.schemaBodyJson(SearchResult)), Effect.mapError(fail('Mod search failed')))
@@ -178,7 +199,7 @@ export class Modrinth extends Context.Service<
         return updated.mods
       }, (effect) => lock.withPermit(effect))
 
-      return Modrinth.of({ search, install, remove })
+      return Modrinth.of({ categories, search, install, remove })
     })
   ).pipe(Layer.provide(FetchHttpClient.layer))
 }

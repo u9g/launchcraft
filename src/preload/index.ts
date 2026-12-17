@@ -59,7 +59,9 @@ const api = {
   fabricVersions: (): Promise<string[]> => ipcRenderer.invoke('fabricVersions'),
   create: (opts: { name: string; version: string; loader: LoaderType }): Promise<string> =>
     ipcRenderer.invoke('create', opts),
-  modSearch: (id: string, query: string): Promise<ModHit[]> => ipcRenderer.invoke('modSearch', id, query),
+  modCategories: (): Promise<string[]> => ipcRenderer.invoke('modCategories'),
+  modSearch: (id: string, query: string, category: string | null): Promise<ModHit[]> =>
+    ipcRenderer.invoke('modSearch', id, query, category),
   modInstall: (id: string, projectId: string): Promise<InstalledMod[]> => ipcRenderer.invoke('modInstall', id, projectId),
   modRemove: (id: string, projectId: string): Promise<InstalledMod[]> => ipcRenderer.invoke('modRemove', id, projectId),
   remove: (id: string): Promise<void> => ipcRenderer.invoke('remove', id),
