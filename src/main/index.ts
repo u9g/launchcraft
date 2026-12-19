@@ -1,4 +1,4 @@
-import { app } from 'electron'
+import { app, BrowserWindow } from 'electron'
 import { Layer } from 'effect'
 import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem'
 import * as NodeRuntime from '@effect/platform-node/NodeRuntime'
@@ -17,5 +17,12 @@ const ServicesLive = Layer.mergeAll(Launcher.layer, Modrinth.layer).pipe(
 )
 
 app.on('window-all-closed', () => app.quit())
+// the window lives in a layer, so if it is ever gone without the app quitting, start over
+app.on('activate', () => {
+  if (BrowserWindow.getAllWindows().length === 0) {
+    app.relaunch()
+    app.exit()
+  }
+})
 
 NodeRuntime.runMain(Layer.launch(IpcLive.pipe(Layer.provide(ServicesLive))))
