@@ -69,20 +69,15 @@
       "target": "AppImage"
     },
     "dmg": {
-      "backgroundColor": "#ffffff",
-      "window": {
-        "width": 540,
-        "height": 300
-      },
       "contents": [
         {
           "x": 130,
-          "y": 130,
+          "y": 140,
           "type": "file"
         },
         {
           "x": 410,
-          "y": 130,
+          "y": 140,
           "type": "link",
           "path": "/Applications"
         }
