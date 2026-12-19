@@ -67,6 +67,25 @@
     },
     "linux": {
       "target": "AppImage"
+    },
+    "dmg": {
+      "window": {
+        "width": 540,
+        "height": 260
+      },
+      "contents": [
+        {
+          "x": 130,
+          "y": 120,
+          "type": "file"
+        },
+        {
+          "x": 410,
+          "y": 120,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
     }
   }
 }
