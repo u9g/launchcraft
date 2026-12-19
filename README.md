@@ -8,12 +8,14 @@ A MultiMC-style Minecraft launcher: Electron + React + [shadcn/ui](https://ui.sh
 
 ```
 npm install
-npm run dev     # hot reload
-npm start       # build and run
-npm run dist    # installers in dist/ (add --win, --mac or --linux)
+npm run dev         # hot reload
+npm start           # build and run
+npm run dist:win    # installers in dist/
+npm run dist:mac    # (on a Mac)
+npm run dist:linux
 ```
 
-On Windows, `Launchcraft Setup <version>.exe` installs the app and puts an icon on the desktop.
+Each installer is a short wizard with an option to add a desktop icon: `Launchcraft Setup <version>.exe` on Windows (a checkbox on the last page), `Launchcraft-<version>-<arch>.pkg` on macOS (under Customize), and `Launchcraft-<version>.run` on Linux (a self-extracting script that asks in dialogs if zenity is installed, otherwise in the terminal).
 
 Instances live in the app's user data folder; versions, libraries and assets are shared between them. Login is Microsoft-only via [prismarine-auth](https://github.com/PrismarineJS/prismarine-auth) device code; tokens are cached in the user data folder.
 

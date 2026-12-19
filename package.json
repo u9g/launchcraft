@@ -13,7 +13,9 @@
     "postinstall": "install-electron",
     "demo": "npm run build && node scripts/demo.cjs",
     "test": "node --test scripts/*.test.mjs",
-    "dist": "electron-vite build && electron-builder"
+    "dist:win": "electron-vite build && electron-builder --win",
+    "dist:mac": "scripts/mac-pkg.sh",
+    "dist:linux": "scripts/linux-run.sh"
   },
   "dependencies": {
     "@effect/platform-node": "^4.2.1",
@@ -60,26 +62,16 @@
       ]
     },
     "nsis": {
-      "createDesktopShortcut": "always"
-    },
-    "mac": {
-      "target": "dmg"
+      "oneClick": false,
+      "createDesktopShortcut": false
     },
     "linux": {
-      "target": "AppImage"
-    },
-    "dmg": {
-      "contents": [
+      "target": [
         {
-          "x": 130,
-          "y": 140,
-          "type": "file"
-        },
-        {
-          "x": 410,
-          "y": 140,
-          "type": "link",
-          "path": "/Applications"
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
         }
       ]
     }
