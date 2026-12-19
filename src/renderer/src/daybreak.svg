@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024">
+  <title>Launchcraft — Daybreak</title>
+  <defs>
+    <linearGradient id="dawn" x2="0" y2="1">
+      <stop stop-color="#8b7fca"/><stop offset=".56" stop-color="#ff9984"/><stop offset=".9" stop-color="#ffcf86"/>
+    </linearGradient>
+    <clipPath id="horizon"><circle cx="64" cy="64" r="57"/></clipPath>
+  </defs>
+  <g clip-path="url(#horizon)">
+    <path fill="url(#dawn)" d="M6 6h116v76H6z"/>
+    <path fill="#fff4b3" d="M52 35h24v5h6v6h5v26H41V46h5v-6h6z"/>
+    <path fill="#ffdac1" d="M6 36h19v-5h13v5h6v4H6zm76-10h10v-4h14v8H82zM28 49h27v4H28z"/>
+    <path fill="#a86586" d="M6 42h19v8h10v7h8v5h9v5h24v-5h9V52h9v-8h10v-7h18v49H6z"/>
+    <path fill="#525386" d="M6 48h16v8h10v7h9v5h10v5h25v-4h12v-7h10v-9h24v33H6z"/>
+    <path fill="#659cc1" d="M6 75h116v47H6z"/>
+    <path fill="#ffd69b" d="M51 75h26v4H51zm7 8h14v4H58zm-7 8h16v4H51z"/>
+    <path fill="#286276" d="M6 63h24v8h10v6h9v5H30v5H6zm116-5H98v12H88v8H76v5h46z"/>
+    <path fill="#163549" d="M6 69h9V54h5V43h5v11h5v10h-4v5h7v9H23v8h13v4h11v6h19v6H53v6h26v-6H73v-6h12v-6h17v-8H91v-8h5v-8h5V52h5V39h5v13h6v12h5v58H6z"/>
+    <path fill="#327776" d="M6 92h22v5h10v5H6zm116-3h-16v5H94v6h28z"/>
+  </g>
+</svg>

@@ -1,5 +1,6 @@
 {
-  "name": "mc-launcher",
+  "name": "launchcraft",
+  "productName": "Launchcraft",
   "version": "0.1.0",
   "private": true,
   "description": "A MultiMC-style Minecraft launcher built on minecraft-wrap",
@@ -45,7 +46,6 @@
   },
   "build": {
     "appId": "dev.u9g.mc-launcher",
-    "productName": "MC Launcher",
     "files": [
       "out/**"
     ],

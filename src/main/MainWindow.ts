@@ -1,6 +1,7 @@
 import { app, BrowserWindow } from 'electron'
 import path from 'path'
 import { Context, Effect, Layer } from 'effect'
+import icon from '../../build/icon.png?asset'
 import type { Events } from '../preload'
 
 export class MainWindow extends Context.Service<
@@ -11,15 +12,17 @@ export class MainWindow extends Context.Service<
     // load the UI, once every ipc handler it calls is registered
     readonly show: Effect.Effect<void>
   }
->()('mc-launcher/main/MainWindow') {
+>()('launchcraft/main/MainWindow') {
   static readonly layer = Layer.effect(
     MainWindow,
     Effect.gen(function* () {
       yield* Effect.promise(() => app.whenReady())
+      if (!app.isPackaged) app.dock?.setIcon(icon)
       const window = yield* Effect.acquireRelease(
         Effect.sync(
           () =>
             new BrowserWindow({
+              icon,
               titleBarStyle: process.platform === 'darwin' ? 'hidden' : 'default',
               trafficLightPosition: process.platform === 'darwin' ? { x: 20, y: 29 } : undefined,
               width: 1000,

@@ -68,6 +68,7 @@ async function record() {
   await click('#version-search')
   await page.insertText('1.21')
   await hold(6)
+  await click('button', '1.21')
   await click('label', '1.21.4')
   await click('button', 'Create instance')
   await js("if (document.querySelector('h1')?.textContent !== 'Pine Ridge') throw Error('Creation failed')")

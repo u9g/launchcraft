@@ -23,7 +23,7 @@ export class Auth extends Context.Service<
     readonly openLoginPage: Effect.Effect<void>
     readonly logout: Effect.Effect<void, PlatformError>
   }
->()('mc-launcher/main/Auth') {
+>()('launchcraft/main/Auth') {
   static readonly layer = Layer.effect(
     Auth,
     Effect.gen(function* () {

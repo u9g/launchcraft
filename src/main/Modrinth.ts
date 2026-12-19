@@ -67,7 +67,7 @@ export class Modrinth extends Context.Service<
       projectId: string
     ) => Effect.Effect<ReadonlyArray<InstalledMod>, InstanceNotFound | PlatformError>
   }
->()('mc-launcher/main/Modrinth') {
+>()('launchcraft/main/Modrinth') {
   static readonly layer = Layer.effect(
     Modrinth,
     Effect.gen(function* () {
@@ -82,7 +82,7 @@ export class Modrinth extends Context.Service<
             HttpClientRequest.prependUrl('https://api.modrinth.com/v2'),
             HttpClientRequest.acceptJson,
             // modrinth asks every client for a user agent identifying it
-            HttpClientRequest.setHeader('User-Agent', 'mc-launcher/0.1.0')
+            HttpClientRequest.setHeader('User-Agent', 'launchcraft/0.1.0')
           )
         )
       )

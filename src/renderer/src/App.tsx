@@ -5,6 +5,7 @@ import { GameConsole } from './GameConsole'
 import { AccountPanel } from './AccountPanel'
 import { ModsDialog } from './ModsDialog'
 import { NewInstanceDialog } from './NewInstanceDialog'
+import daybreak from './daybreak.svg'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -57,10 +58,14 @@ export default function App(): React.JSX.Element {
   return (
     <div className="flex h-screen">
       <aside className="flex w-60 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
-        <div className={cn(
-          'flex items-center justify-between px-5 py-5',
-          window.api.isMac && 'window-drag pl-24'
+        <header className={cn(
+          'flex h-18 shrink-0 items-center gap-2 px-5 text-base font-semibold tracking-tight whitespace-nowrap text-foreground',
+          window.api.isMac && 'window-drag pr-3 pl-22'
         )}>
+          <img src={daybreak} alt="" draggable={false} className="size-8" />
+          Launchcraft
+        </header>
+        <div className="flex items-center justify-between px-5 pb-3">
           <h2 className="text-base font-semibold tracking-tight text-foreground">Instances</h2>
           <Button size="icon" variant="outline" title="New instance" onClick={() => setWizardOpen(true)}>
             <Plus />

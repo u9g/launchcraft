@@ -42,7 +42,7 @@ export class Instances extends Context.Service<
     readonly dir: (id: string) => string
     readonly gameDir: (id: string) => string
   }
->()('mc-launcher/main/Instances') {
+>()('launchcraft/main/Instances') {
   static readonly layer = Layer.effect(
     Instances,
     Effect.gen(function* () {

@@ -21,7 +21,7 @@ export class Fabric extends Context.Service<
     // saves the version json under <shared>/versions and returns its id
     readonly install: (game: string, loader: string) => Effect.Effect<string, FabricError>
   }
->()('mc-launcher/main/Fabric') {
+>()('launchcraft/main/Fabric') {
   static readonly layer = Layer.effect(
     Fabric,
     Effect.gen(function* () {

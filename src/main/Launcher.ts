@@ -41,7 +41,7 @@ export class Launcher extends Context.Service<
     readonly kill: (id: string) => Effect.Effect<void>
     readonly isRunning: (id: string) => Effect.Effect<boolean>
   }
->()('mc-launcher/main/Launcher') {
+>()('launchcraft/main/Launcher') {
   static readonly layer = Layer.effect(
     Launcher,
     Effect.gen(function* () {
