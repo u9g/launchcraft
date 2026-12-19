@@ -10,7 +10,10 @@ A MultiMC-style Minecraft launcher: Electron + React + [shadcn/ui](https://ui.sh
 npm install
 npm run dev     # hot reload
 npm start       # build and run
+npm run dist    # installers in dist/ (add --win, --mac or --linux)
 ```
+
+On Windows, `MC Launcher Setup <version>.exe` installs the app and puts an icon on the desktop.
 
 Instances live in the app's user data folder; versions, libraries and assets are shared between them. Login is Microsoft-only via [prismarine-auth](https://github.com/PrismarineJS/prismarine-auth) device code; tokens are cached in the user data folder.
 
