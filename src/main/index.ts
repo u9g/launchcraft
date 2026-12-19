@@ -1,6 +1,7 @@
 import { app } from 'electron'
 import { Layer } from 'effect'
-import { NodeFileSystem, NodeRuntime } from '@effect/platform-node'
+import * as NodeFileSystem from '@effect/platform-node/NodeFileSystem'
+import * as NodeRuntime from '@effect/platform-node/NodeRuntime'
 import { Auth } from './Auth'
 import { Fabric } from './Fabric'
 import { Instances } from './Instances'
