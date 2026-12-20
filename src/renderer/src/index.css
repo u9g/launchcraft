@@ -170,3 +170,7 @@
 ::-webkit-scrollbar-thumb:active {
   background-color: var(--primary);
 }
+
+main:has(> section[data-expanded="true"]) > :not(section[data-expanded="true"]) {
+  display: none;
+}

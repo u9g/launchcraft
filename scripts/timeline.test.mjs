@@ -21,8 +21,8 @@ test('associates retries across threads and clusters repeated handshake failures
   const groups = clusters(events.filter(e => e.lane === 'Signaling'))
   assert.equal(groups.length, 1)
   assert.deepEqual(groups[0].map(e => e.retry), [1187, 3757, 6742, 15172])
-  assert.ok(groups[0].every(e => e.http === '429' && e.warning && e.lines.length === 5))
-  assert.equal(events.at(-1).warning, false)
+  assert.ok(groups[0].every(e => e.http === '429' && e.level === 'warn' && e.lines.length === 5))
+  assert.equal(events.at(-1).level, 'info')
 })
 
 test('preserves mod lists and native warnings across midnight', () => {
@@ -43,4 +43,17 @@ test('separates distinct causes and long gaps', () => {
     'Caused by: Unexpected HTTP response status code ' + (second === '01' ? 429 : 503)
   ]))
   assert.equal(clusters(events).length, 3)
+})
+
+test('distinguishes errors from warnings in the same lane and detects nonzero exits', () => {
+  const { events } = parseSession([
+    '[09:02:58] [main/INFO]: Loading',
+    '[09:02:59] [main/WARN]: Missing resource',
+    '[09:02:59] [main/ERROR]: Missing resource',
+    '[09:03:00] [main/FATAL]: Could not start',
+    'Error: launcher failed',
+    'Process exited with code 1'
+  ])
+  assert.deepEqual(events.map(e => e.level), ['info', 'warn', 'error', 'error', 'error', 'error'])
+  assert.equal(clusters(events.slice(1, 3)).length, 2)
 })

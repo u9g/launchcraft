@@ -24,7 +24,7 @@ export class MainWindow extends Context.Service<
             new BrowserWindow({
               icon,
               titleBarStyle: process.platform === 'darwin' ? 'hidden' : 'default',
-              trafficLightPosition: process.platform === 'darwin' ? { x: 20, y: 29 } : undefined,
+              trafficLightPosition: process.platform === 'darwin' ? { x: 20, y: 21 } : undefined,
               width: 1000,
               height: 650,
               backgroundColor: '#202936',

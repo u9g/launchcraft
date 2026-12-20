@@ -13,10 +13,18 @@ export type LogEvent = {
   time: string
   offset: number
   message: string
-  warning: boolean
+  level: 'info' | 'warn' | 'error'
   lines: string[]
   retry?: number
   http?: string
+}
+
+function levelFor(level: string | undefined, line: string): LogEvent['level'] {
+  if (level === 'ERROR' || level === 'FATAL' || /^(Error:|\[mvk-error\]|Process exited with code (?!0$))/.test(line)) {
+    return 'error'
+  }
+  if (level?.startsWith('WARN') || /^(WARNING:|\[mvk-warn\])/.test(line)) return 'warn'
+  return 'info'
 }
 
 function classify(thread: string, message: string): Lane {
@@ -66,8 +74,7 @@ export function parseSession(log: string[]) {
       }
       const event: LogEvent = {
         id: events.length, lane, offset, time, message, lines: [line],
-        warning: /^(WARN|ERROR|FATAL)/.test(header?.[5] ?? '') ||
-          /^(WARNING:|Error:|\[mvk-warn\]|Process exited with code (?!0$))/.test(line)
+        level: levelFor(header?.[5], line)
       }
       events.push(event)
       if (lane === 'Signaling') lastSignal = event
@@ -82,8 +89,8 @@ export function clusters(events: LogEvent[]) {
   for (const event of events) {
     const group = groups.at(-1)
     const prev = group?.at(-1)
-    if (group && prev && event.warning === prev.warning && event.offset - prev.offset <= 10 &&
-        (!event.warning || (event.message === prev.message && event.http === prev.http))) {
+    if (group && prev && event.level === prev.level && event.offset - prev.offset <= 10 &&
+        (event.level === 'info' || (event.message === prev.message && event.http === prev.http))) {
       group.push(event)
     } else groups.push([event])
   }
